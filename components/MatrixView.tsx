@@ -37,17 +37,20 @@ type EditingNewCellState = {
 interface NewFormatCellEditorProps {
     initialCount: number;
     initialCompetency: string;
-    onSave: (newCount: number, newCompetency: string) => void;
+    initialPoint: number;
+    onSave: (newCount: number, newCompetency: string, newPoint: number) => void;
     onCancel: () => void;
 }
 
 const NewFormatCellEditor: React.FC<NewFormatCellEditorProps> = ({
     initialCount,
     initialCompetency,
+    initialPoint,
     onSave,
     onCancel
 }) => {
     const [count, setCount] = useState<string>(initialCount > 0 ? initialCount.toString() : '');
+    const [point, setPoint] = useState<string>(initialPoint.toString());
     const [selectedNLs, setSelectedNLs] = useState<string[]>(
         initialCompetency ? initialCompetency.split(',').map(s => s.trim()).filter(Boolean) : ['NLa']
     );
@@ -65,7 +68,9 @@ const NewFormatCellEditor: React.FC<NewFormatCellEditorProps> = ({
     const handleSave = () => {
         const parsedCount = parseInt(count, 10);
         const finalCount = isNaN(parsedCount) || parsedCount < 0 ? 0 : parsedCount;
-        onSave(finalCount, selectedNLs.join(', ') || 'NLa');
+        const parsedPoint = parseFloat(point.replace(',', '.'));
+        const finalPoint = isNaN(parsedPoint) || parsedPoint < 0 ? initialPoint : parsedPoint;
+        onSave(finalCount, selectedNLs.join(', ') || 'NLa', finalPoint);
     };
 
     const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -91,12 +96,12 @@ const NewFormatCellEditor: React.FC<NewFormatCellEditorProps> = ({
             clearTimeout(timer);
             document.removeEventListener('mousedown', handleClickOutside);
         };
-    }, [count, selectedNLs]);
+    }, [count, point, selectedNLs]);
 
     return (
         <div
             ref={containerRef}
-            className="flex flex-col gap-2 p-2.5 bg-white shadow-2xl rounded-xl border-2 border-indigo-500 z-40 min-w-[210px] text-left"
+            className="flex flex-col gap-2 p-2.5 bg-white shadow-2xl rounded-xl border-2 border-indigo-500 z-40 min-w-[215px] text-left"
             onClick={(e) => e.stopPropagation()}
         >
             <div className="flex items-center justify-between gap-2">
@@ -110,6 +115,20 @@ const NewFormatCellEditor: React.FC<NewFormatCellEditorProps> = ({
                     onChange={(e) => setCount(e.target.value)}
                     onKeyDown={handleKeyDown}
                     placeholder="0"
+                />
+            </div>
+
+            <div className="flex items-center justify-between gap-2">
+                <span className="text-xs text-gray-700 font-bold whitespace-nowrap">Điểm số / câu:</span>
+                <input
+                    type="number"
+                    step="0.05"
+                    min="0"
+                    max="10"
+                    className="w-16 text-center border border-indigo-400 rounded-lg p-1 outline-none text-xs font-bold bg-indigo-50/50 text-indigo-800"
+                    value={point}
+                    onChange={(e) => setPoint(e.target.value)}
+                    onKeyDown={handleKeyDown}
                 />
             </div>
 
@@ -460,12 +479,21 @@ const MatrixView: React.FC<MatrixViewProps> = ({ data, onUpdateMatrix, onDeleteR
         handleUpdateMatrixWithSync(newData);
     };
 
+    const getCellPoint = (cell: { points?: number } | undefined, part: 'mc' | 'tf' | 'sa' | 'essay', rIdx: number): number => {
+        if (cell?.points !== undefined && !isNaN(cell.points)) return cell.points;
+        if (part === 'mc') return mcPoint;
+        if (part === 'tf') return tfPoint;
+        if (part === 'sa') return saPoint;
+        return getRowPointsTL(rIdx);
+    };
+
     const handleNewFormatCellSave = (
         rowIndex: number,
         part: 'mc' | 'tf' | 'sa' | 'essay',
         level: 'B' | 'H' | 'VD',
         newCount: number,
         newCompetency: string,
+        newPoint?: number,
         subRowId?: string,
         defaultSubRowIdForLevel?: string
     ) => {
@@ -479,6 +507,7 @@ const MatrixView: React.FC<MatrixViewProps> = ({ data, onUpdateMatrix, onDeleteR
         const rowCfg = newData.newFormatRows[rowIndex];
         const fallbackNL = getDefaultCompetencyForTopic(String(newData.matrix.rows[rowIndex]?.[1] || ''), String(newData.matrix.rows[rowIndex]?.[2] || ''));
         const suffix = `_${part}_${level}`;
+        const cellPointsProp = newPoint !== undefined && !isNaN(newPoint) ? { points: newPoint } : {};
 
         if (subRowId) {
             if (!rowCfg.subRowCells) rowCfg.subRowCells = {};
@@ -488,7 +517,8 @@ const MatrixView: React.FC<MatrixViewProps> = ({ data, onUpdateMatrix, onDeleteR
             if (existingKeysForPartLevel.length === 0 && subRowId === defaultSubRowIdForLevel) {
                 rowCfg[part][level] = {
                     count: newCount,
-                    competency: newCompetency || fallbackNL
+                    competency: newCompetency || fallbackNL,
+                    ...cellPointsProp
                 };
             } else {
                 // Lưu riêng trên dòng YCCĐ / mức độ được chọn và cộng tổng lên Ma trận
@@ -496,7 +526,8 @@ const MatrixView: React.FC<MatrixViewProps> = ({ data, onUpdateMatrix, onDeleteR
                 if (newCount > 0) {
                     rowCfg.subRowCells[cellKey] = {
                         count: newCount,
-                        competency: newCompetency || fallbackNL
+                        competency: newCompetency || fallbackNL,
+                        ...cellPointsProp
                     };
                 } else {
                     delete rowCfg.subRowCells[cellKey];
@@ -507,7 +538,8 @@ const MatrixView: React.FC<MatrixViewProps> = ({ data, onUpdateMatrix, onDeleteR
                 const firstActiveNL = updatedKeys.map(k => rowCfg.subRowCells![k]?.competency).find(Boolean) || newCompetency || fallbackNL;
                 rowCfg[part][level] = {
                     count: sumSubCounts,
-                    competency: firstActiveNL
+                    competency: firstActiveNL,
+                    ...cellPointsProp
                 };
             }
         } else {
@@ -519,7 +551,8 @@ const MatrixView: React.FC<MatrixViewProps> = ({ data, onUpdateMatrix, onDeleteR
             }
             rowCfg[part][level] = {
                 count: newCount,
-                competency: newCompetency || fallbackNL
+                competency: newCompetency || fallbackNL,
+                ...cellPointsProp
             };
         }
 
@@ -1729,13 +1762,15 @@ const MatrixView: React.FC<MatrixViewProps> = ({ data, onUpdateMatrix, onDeleteR
                                                     <NewFormatCellEditor
                                                         initialCount={rowCfg[partKey][lvlKey]?.count || 0}
                                                         initialCompetency={cNL}
-                                                        onSave={(newC, newNL) =>
+                                                        initialPoint={getCellPoint(rowCfg[partKey][lvlKey], partKey, rowIndex)}
+                                                        onSave={(newC, newNL, newPt) =>
                                                             handleNewFormatCellSave(
                                                                 rowIndex,
                                                                 partKey,
                                                                 lvlKey,
                                                                 newC,
-                                                                newNL
+                                                                newNL,
+                                                                newPt
                                                             )
                                                         }
                                                         onCancel={() => setEditingNewCell(null)}
@@ -2099,7 +2134,8 @@ const MatrixView: React.FC<MatrixViewProps> = ({ data, onUpdateMatrix, onDeleteR
                                             <NewFormatCellEditor
                                                 initialCount={cCount}
                                                 initialCompetency={cNL}
-                                                onSave={(newC, newNL) => handleNewFormatCellSave(rowIndex, partKey, lvlKey, newC, newNL)}
+                                                initialPoint={getCellPoint(cell, partKey, rowIndex)}
+                                                onSave={(newC, newNL, newPt) => handleNewFormatCellSave(rowIndex, partKey, lvlKey, newC, newNL, newPt)}
                                                 onCancel={() => setEditingNewCell(null)}
                                             />
                                         ) : (
@@ -2163,18 +2199,18 @@ const MatrixView: React.FC<MatrixViewProps> = ({ data, onUpdateMatrix, onDeleteR
             newTotals.essay[lvl] += cfg.essay[lvl].count || 0;
         });
 
-        const rowPtB = (cfg.mc.B.count * mcPoint) + (cfg.tf.B.count * tfPoint) + (cfg.sa.B.count * saPoint) + (cfg.essay.B.count * rEssayPt);
-        const rowPtH = (cfg.mc.H.count * mcPoint) + (cfg.tf.H.count * tfPoint) + (cfg.sa.H.count * saPoint) + (cfg.essay.H.count * rEssayPt);
-        const rowPtVD = (cfg.mc.VD.count * mcPoint) + (cfg.tf.VD.count * tfPoint) + (cfg.sa.VD.count * saPoint) + (cfg.essay.VD.count * rEssayPt);
+        const rowPtB = (cfg.mc.B.count * getCellPoint(cfg.mc.B, 'mc', rIdx)) + (cfg.tf.B.count * getCellPoint(cfg.tf.B, 'tf', rIdx)) + (cfg.sa.B.count * getCellPoint(cfg.sa.B, 'sa', rIdx)) + (cfg.essay.B.count * getCellPoint(cfg.essay.B, 'essay', rIdx));
+        const rowPtH = (cfg.mc.H.count * getCellPoint(cfg.mc.H, 'mc', rIdx)) + (cfg.tf.H.count * getCellPoint(cfg.tf.H, 'tf', rIdx)) + (cfg.sa.H.count * getCellPoint(cfg.sa.H, 'sa', rIdx)) + (cfg.essay.H.count * getCellPoint(cfg.essay.H, 'essay', rIdx));
+        const rowPtVD = (cfg.mc.VD.count * getCellPoint(cfg.mc.VD, 'mc', rIdx)) + (cfg.tf.VD.count * getCellPoint(cfg.tf.VD, 'tf', rIdx)) + (cfg.sa.VD.count * getCellPoint(cfg.sa.VD, 'sa', rIdx)) + (cfg.essay.VD.count * getCellPoint(cfg.essay.VD, 'essay', rIdx));
 
         newPointsB += rowPtB;
         newPointsH += rowPtH;
         newPointsVD += rowPtVD;
 
-        newPointsMC += (cfg.mc.B.count + cfg.mc.H.count + cfg.mc.VD.count) * mcPoint;
-        newPointsTF += (cfg.tf.B.count + cfg.tf.H.count + cfg.tf.VD.count) * tfPoint;
-        newPointsSA += (cfg.sa.B.count + cfg.sa.H.count + cfg.sa.VD.count) * saPoint;
-        newPointsEssay += (cfg.essay.B.count + cfg.essay.H.count + cfg.essay.VD.count) * rEssayPt;
+        newPointsMC += (cfg.mc.B.count * getCellPoint(cfg.mc.B, 'mc', rIdx)) + (cfg.mc.H.count * getCellPoint(cfg.mc.H, 'mc', rIdx)) + (cfg.mc.VD.count * getCellPoint(cfg.mc.VD, 'mc', rIdx));
+        newPointsTF += (cfg.tf.B.count * getCellPoint(cfg.tf.B, 'tf', rIdx)) + (cfg.tf.H.count * getCellPoint(cfg.tf.H, 'tf', rIdx)) + (cfg.tf.VD.count * getCellPoint(cfg.tf.VD, 'tf', rIdx));
+        newPointsSA += (cfg.sa.B.count * getCellPoint(cfg.sa.B, 'sa', rIdx)) + (cfg.sa.H.count * getCellPoint(cfg.sa.H, 'sa', rIdx)) + (cfg.sa.VD.count * getCellPoint(cfg.sa.VD, 'sa', rIdx));
+        newPointsEssay += (cfg.essay.B.count * getCellPoint(cfg.essay.B, 'essay', rIdx)) + (cfg.essay.H.count * getCellPoint(cfg.essay.H, 'essay', rIdx)) + (cfg.essay.VD.count * getCellPoint(cfg.essay.VD, 'essay', rIdx));
     });
 
     const newTotalCountB = newTotals.mc.B + newTotals.tf.B + newTotals.sa.B + newTotals.essay.B;
@@ -2393,10 +2429,10 @@ const MatrixView: React.FC<MatrixViewProps> = ({ data, onUpdateMatrix, onDeleteR
                                                     const rowTotalQuestions = rowSumB + rowSumH + rowSumVD;
 
                                                     const rowPoints =
-                                                        (rowCfg.mc.B.count + rowCfg.mc.H.count + rowCfg.mc.VD.count) * mcPoint +
-                                                        (rowCfg.tf.B.count + rowCfg.tf.H.count + rowCfg.tf.VD.count) * tfPoint +
-                                                        (rowCfg.sa.B.count + rowCfg.sa.H.count + rowCfg.sa.VD.count) * saPoint +
-                                                        (rowCfg.essay.B.count + rowCfg.essay.H.count + rowCfg.essay.VD.count) * rEssayPt;
+                                                        (rowCfg.mc.B.count * getCellPoint(rowCfg.mc.B, 'mc', item.index) + rowCfg.mc.H.count * getCellPoint(rowCfg.mc.H, 'mc', item.index) + rowCfg.mc.VD.count * getCellPoint(rowCfg.mc.VD, 'mc', item.index)) +
+                                                        (rowCfg.tf.B.count * getCellPoint(rowCfg.tf.B, 'tf', item.index) + rowCfg.tf.H.count * getCellPoint(rowCfg.tf.H, 'tf', item.index) + rowCfg.tf.VD.count * getCellPoint(rowCfg.tf.VD, 'tf', item.index)) +
+                                                        (rowCfg.sa.B.count * getCellPoint(rowCfg.sa.B, 'sa', item.index) + rowCfg.sa.H.count * getCellPoint(rowCfg.sa.H, 'sa', item.index) + rowCfg.sa.VD.count * getCellPoint(rowCfg.sa.VD, 'sa', item.index)) +
+                                                        (rowCfg.essay.B.count * getCellPoint(rowCfg.essay.B, 'essay', item.index) + rowCfg.essay.H.count * getCellPoint(rowCfg.essay.H, 'essay', item.index) + rowCfg.essay.VD.count * getCellPoint(rowCfg.essay.VD, 'essay', item.index));
                                                     const rowPct = calculatePercentage(rowPoints);
 
                                                     const rowSoTiet = parseFloat(String(row[4]) || '0') || 0;
@@ -2530,17 +2566,25 @@ const MatrixView: React.FC<MatrixViewProps> = ({ data, onUpdateMatrix, onDeleteR
                                                                                 <NewFormatCellEditor
                                                                                     initialCount={cCount}
                                                                                     initialCompetency={cNL}
-                                                                                    onSave={(newC, newNL) => handleNewFormatCellSave(item.index, partKey, lvlKey, newC, newNL)}
+                                                                                    initialPoint={getCellPoint(cell, partKey, item.index)}
+                                                                                    onSave={(newC, newNL, newPt) => handleNewFormatCellSave(item.index, partKey, lvlKey, newC, newNL, newPt)}
                                                                                     onCancel={() => setEditingNewCell(null)}
                                                                                 />
                                                                             ) : (
                                                                                 <div
                                                                                     onClick={() => setEditingNewCell({ table: 'matrix', row: item.index, part: partKey, level: lvlKey })}
                                                                                     className="cursor-pointer flex flex-col items-center justify-center py-1 min-h-[34px]"
-                                                                                    title="Nhấn để nhập số câu/lệnh hỏi (n) và chọn năng lực (NL)"
+                                                                                    title="Nhấn để nhập số câu/lệnh hỏi (n), điểm số và chọn năng lực (NL)"
                                                                                 >
                                                                                     {cCount > 0 ? (
-                                                                                        <span className="font-bold text-slate-900">{cCount}</span>
+                                                                                        <>
+                                                                                            <span className="font-bold text-slate-900">{cCount}</span>
+                                                                                            {cell?.points !== undefined && (
+                                                                                                <span className="text-[10px] font-semibold text-indigo-700 leading-none mt-0.5">
+                                                                                                    ({cell.points}đ)
+                                                                                                </span>
+                                                                                            )}
+                                                                                        </>
                                                                                     ) : (
                                                                                         <span className="text-slate-300">-</span>
                                                                                     )}

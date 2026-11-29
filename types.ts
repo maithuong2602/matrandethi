@@ -141,6 +141,7 @@ export type CompetencyCode = 'NLa' | 'NLb' | 'NLc' | 'NLd' | 'NLe';
 export interface NewMatrixFormatCell {
   count: number;
   competency?: string; // e.g., 'NLa', 'NLc'
+  points?: number;     // Điểm số tùy chỉnh cho mỗi câu/lệnh hỏi trong ô này
 }
 
 export interface NewMatrixFormatRowConfig {

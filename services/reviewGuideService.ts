@@ -1033,35 +1033,291 @@ export const DEFAULT_REVIEW_GUIDES: Record<string, Record<ExamPeriodType, Review
 };
 
 /**
- * Lấy dữ liệu Hướng dẫn ôn tập mặc định theo Khối và Kỳ thi
+ * Chuẩn hóa chuỗi Unicode sang dạng dựng sẵn (NFC) để tránh lỗi tách dấu tiếng Việt khi hiển thị và xuất Word
+ */
+export const normalizeNfc = (str: string): string => {
+  return (str || '').normalize('NFC');
+};
+
+/**
+ * Trích xuất mã số bài học (ví dụ: "1", "2", "8a-11a", "17") từ tên bài
+ */
+const extractLessonBadge = (lessonTitle: string): string | null => {
+  const norm = normalizeNfc(lessonTitle).trim();
+  const rangeMatch = norm.match(/Bài\s*(\d+[ab]?\s*[-–]\s*\d+[ab]?)/i);
+  if (rangeMatch) return rangeMatch[1].replace(/\s+/g, '');
+  const singleMatch = norm.match(/Bài\s*(\d+[ab]?)/i);
+  if (singleMatch) return singleMatch[1];
+  return null;
+};
+
+/**
+ * Làm sạch chuỗi HTML YCCĐ thành danh sách các gạch đầu dòng "+ ..."
+ */
+const extractYccdBulletsFromHtml = (html: string): string[] => {
+  if (!html) return [];
+  const text = normalizeNfc(html)
+    .replace(/<div[^>]*data-unchecked="true"[^>]*>[\s\S]*?<\/div>/gi, '') // bỏ các YCCĐ đã bỏ chọn
+    .replace(/<strong[^>]*>[\s\S]*?<\/strong>/gi, '\n') // bỏ tiêu đề mức độ Biết/Hiểu/Vận dụng
+    .replace(/<\/(div|p|li|br)>/gi, '\n')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>');
+
+  const lines = text
+    .split('\n')
+    .map(l => l.trim())
+    .filter(l => l.length > 3 && !/^(nhận biết|thông hiểu|vận dụng|biết|hiểu)\s*:?$/i.test(l));
+
+  return lines.map(l => (l.startsWith('+') || l.startsWith('-')) ? l : `+ ${l}`);
+};
+
+/**
+ * Tìm bài học chi tiết trong kho mẫu DEFAULT_REVIEW_GUIDES của khối lớp đó
+ */
+const findRichLessonInDefaults = (grade: string, lessonName: string): ReviewLessonItem | null => {
+  const gradeData = DEFAULT_REVIEW_GUIDES[grade];
+  if (!gradeData) return null;
+
+  const targetBadge = extractLessonBadge(lessonName);
+  const normTarget = normalizeNfc(lessonName).toLowerCase().replace(/^[-+\s]+/, '').replace(/[:.]/g, '').trim();
+
+  for (const periodKey of Object.keys(gradeData) as ExamPeriodType[]) {
+    const periodGuide = gradeData[periodKey];
+    if (!periodGuide) continue;
+    for (const topic of periodGuide.topics) {
+      for (const lesson of topic.lessons) {
+        const titleToCheck = lesson.lessonTitle || topic.topicTitle;
+        const badge = extractLessonBadge(titleToCheck);
+        if (targetBadge && badge && targetBadge.toLowerCase() === badge.toLowerCase()) {
+          return JSON.parse(JSON.stringify(lesson));
+        }
+        const normTitle = normalizeNfc(titleToCheck).toLowerCase().replace(/^[-+\s]+/, '').replace(/[:.]/g, '').trim();
+        if (normTarget && normTitle && (normTitle.includes(normTarget) || normTarget.includes(normTitle))) {
+          return JSON.parse(JSON.stringify(lesson));
+        }
+      }
+    }
+  }
+  return null;
+};
+
+/**
+ * Xây dựng Hướng dẫn ôn tập ĐỘNG bám sát chính xác 100% các bài học có trong Ma trận hoặc Đề thi thực tế
+ */
+export const buildReviewGuideFromMatrixOrExam = (params: {
+  grade: '6' | '7' | '8' | '9';
+  period: ExamPeriodType;
+  matrixData?: any;
+  examQuestions?: any[];
+  matrixName?: string;
+}): ReviewGuideData => {
+  const { grade, period, matrixData, examQuestions } = params;
+  const baseGuide = getReviewGuideDefaultData(grade, period);
+
+  // Tập hợp các bài học thực tế từ Đề thi (nếu có) hoặc từ Ma trận
+  const activeEntries: { topic: string; lesson: string; yccdHtml?: string }[] = [];
+
+  // 1. Nếu có danh sách câu hỏi đề thi đã sinh -> ưu tiên lấy chính xác các bài có mặt trong đề
+  const examLessonsSet = new Set<string>();
+  const examBadgesSet = new Set<string>();
+  if (Array.isArray(examQuestions) && examQuestions.length > 0) {
+    examQuestions.forEach(q => {
+      const l = normalizeNfc(String(q?.lesson || '')).trim();
+      if (l) {
+        examLessonsSet.add(l.toLowerCase());
+        const b = extractLessonBadge(l);
+        if (b) examBadgesSet.add(b.toLowerCase());
+      }
+    });
+  }
+
+  const matchesExamFilter = (lessonStr: string): boolean => {
+    if (examLessonsSet.size === 0) return true; // Không có đề thi cụ thể -> lấy theo Ma trận
+    const b = extractLessonBadge(lessonStr);
+    if (b && examBadgesSet.has(b.toLowerCase())) return true;
+    const norm = normalizeNfc(lessonStr).toLowerCase();
+    for (const exL of examLessonsSet) {
+      if (norm.includes(exL) || exL.includes(norm)) return true;
+    }
+    return false;
+  };
+
+  // 2. Bóc tách từ ImportedMatrixData (chiTiet)
+  if (matrixData && Array.isArray(matrixData.chiTiet) && matrixData.chiTiet.length > 0) {
+    const rowsWithQuestions = matrixData.chiTiet.filter((d: any) => {
+      const tn = (d.tracNghiem?.NB || 0) + (d.tracNghiem?.TH || 0) + (d.tracNghiem?.VD || 0) + (d.tracNghiem?.VDC || 0);
+      const tl = (d.tuLuan?.NB || 0) + (d.tuLuan?.TH || 0) + (d.tuLuan?.VD || 0) + (d.tuLuan?.VDC || 0);
+      const ds = (d.dungSai?.B || 0) + (d.dungSai?.H || 0) + (d.dungSai?.VD || 0);
+      const tln = (d.traLoiNgan?.B || 0) + (d.traLoiNgan?.H || 0) + (d.traLoiNgan?.VD || 0);
+      return tn + tl + ds + tln > 0;
+    });
+    const sourceRows = rowsWithQuestions.length > 0 ? rowsWithQuestions : matrixData.chiTiet;
+    sourceRows.forEach((d: any) => {
+      const topic = normalizeNfc(d.thongTinChung?.chuong || 'NỘI DUNG ÔN TẬP').trim();
+      const lesson = normalizeNfc(d.thongTinChung?.bai || d.thongTinChung?.noiDung || '').trim();
+      if (lesson && matchesExamFilter(lesson)) {
+        activeEntries.push({ topic, lesson, yccdHtml: d.yeuCauCanDat });
+      }
+    });
+  }
+  // 3. Hoặc bóc tách từ MatrixData (matrix.rows + specifications.rows)
+  else if (matrixData && matrixData.matrix && Array.isArray(matrixData.matrix.rows)) {
+    const mRows: any[][] = matrixData.matrix.rows;
+    const sRows: any[][] = matrixData.specifications?.rows || [];
+    const nfRows = matrixData.newFormatRows || {};
+
+    const allocatedIndices: number[] = [];
+    mRows.forEach((r, idx) => {
+      const classicSum = [5, 6, 7, 8, 9, 10, 11, 12].reduce((acc, col) => acc + (parseInt(String(r[col] || '0'), 10) || 0), 0);
+      const nf = nfRows[idx];
+      const nfSum = nf
+        ? ['mc', 'tf', 'sa', 'essay'].reduce((s, p) => s + (nf[p]?.B?.count || 0) + (nf[p]?.H?.count || 0) + (nf[p]?.VD?.count || 0), 0)
+        : 0;
+      if (classicSum + nfSum > 0) {
+        allocatedIndices.push(idx);
+      }
+    });
+
+    const targetIndices = allocatedIndices.length > 0
+      ? allocatedIndices
+      : mRows.map((_, i) => i).filter(i => (parseFloat(String(mRows[i]?.[4] || '0')) > 0));
+
+    targetIndices.forEach(idx => {
+      const r = mRows[idx];
+      const topic = normalizeNfc(String(r[1] || 'NỘI DUNG ÔN TẬP')).trim();
+      const lesson = normalizeNfc(String(r[3] || r[2] || '')).trim();
+      const yccdHtml = sRows[idx]?.[3] ? String(sRows[idx][3]) : undefined;
+      if (lesson && matchesExamFilter(lesson)) {
+        activeEntries.push({ topic, lesson, yccdHtml });
+      }
+    });
+  }
+  // 4. Nếu không có matrixData nhưng có examQuestions
+  else if (examLessonsSet.size > 0) {
+    Array.from(examLessonsSet).forEach((lLower, idx) => {
+      const orig = examQuestions!.find(q => normalizeNfc(String(q?.lesson || '')).trim().toLowerCase() === lLower)?.lesson || lLower;
+      activeEntries.push({ topic: `CHỦ ĐỀ ${idx + 1}`, lesson: normalizeNfc(orig).trim() });
+    });
+  }
+
+  // Nếu không trích xuất được bài nào (mở độc lập không qua ma trận), trả về mẫu chuẩn mặc định đã chuẩn hóa NFC
+  if (activeEntries.length === 0) {
+    baseGuide.topics.forEach(t => {
+      t.topicTitle = normalizeNfc(t.topicTitle);
+      t.lessons.forEach(l => {
+        l.lessonTitle = normalizeNfc(l.lessonTitle);
+        l.criteria = l.criteria.map(normalizeNfc);
+      });
+    });
+    return baseGuide;
+  }
+
+  // Nhóm các bài học thực tế theo Chủ đề (giữ nguyên thứ tự trong Ma trận)
+  const topicMap = new Map<string, ReviewLessonItem[]>();
+  const activeLessonBadges: string[] = [];
+  const seenLessonKeys = new Set<string>();
+
+  activeEntries.forEach((entry, idx) => {
+    const richLesson = findRichLessonInDefaults(grade, entry.lesson);
+    const badge = extractLessonBadge(entry.lesson);
+    const dedupKey = badge ? `b:${badge.toLowerCase()}` : normalizeNfc(entry.lesson).toLowerCase();
+    if (seenLessonKeys.has(dedupKey)) return;
+    seenLessonKeys.add(dedupKey);
+
+    if (badge && !activeLessonBadges.includes(badge)) {
+      activeLessonBadges.push(badge);
+    }
+
+    let lessonItem: ReviewLessonItem;
+    if (richLesson) {
+      lessonItem = {
+        id: `dyn-l-${idx}`,
+        lessonTitle: normalizeNfc(richLesson.lessonTitle || `- ${entry.lesson}`),
+        criteria: richLesson.criteria.map(normalizeNfc)
+      };
+    } else {
+      const yccdBullets = entry.yccdHtml ? extractYccdBulletsFromHtml(entry.yccdHtml) : [];
+      const formattedTitle = entry.lesson.startsWith('-') ? entry.lesson : `- ${entry.lesson}`;
+      lessonItem = {
+        id: `dyn-l-${idx}`,
+        lessonTitle: normalizeNfc(formattedTitle),
+        criteria: yccdBullets.length > 0
+          ? yccdBullets
+          : [`+ Nắm vững kiến thức trọng tâm và vận dụng giải quyết các bài tập của ${entry.lesson}.`]
+      };
+    }
+
+    const topicKey = entry.topic.toUpperCase();
+    if (!topicMap.has(topicKey)) {
+      topicMap.set(topicKey, []);
+    }
+    topicMap.get(topicKey)!.push(lessonItem);
+  });
+
+  const dynamicTopics: ReviewTopicItem[] = Array.from(topicMap.entries()).map(([topicTitle, lessons], idx) => ({
+    id: `dyn-t-${idx}`,
+    topicTitle: normalizeNfc(topicTitle),
+    lessons
+  }));
+
+  const lessonNumListStr = activeLessonBadges.length > 0
+    ? activeLessonBadges.join(', ')
+    : activeEntries.map(e => e.lesson).join(', ');
+
+  return {
+    ...baseGuide,
+    topics: dynamicTopics,
+    notes: {
+      ...baseGuide.notes,
+      cungCoLessons: lessonNumListStr,
+      luyenTapLessons: lessonNumListStr
+    }
+  };
+};
+
+/**
+ * Lấy dữ liệu Hướng dẫn ôn tập mặc định theo Khối và Kỳ thi (đã chuẩn hóa NFC)
  */
 export const getReviewGuideDefaultData = (grade: string | '6' | '7' | '8' | '9', period: ExamPeriodType): ReviewGuideData => {
   const g = ['6', '7', '8', '9'].includes(String(grade)) ? String(grade) : '9';
   const gradeData = DEFAULT_REVIEW_GUIDES[g] || DEFAULT_REVIEW_GUIDES["9"];
   const periodData = gradeData[period] || gradeData["giua-khi-1"];
-  // Deep clone để đảm bảo người dùng có thể chỉnh sửa tự do mà không ảnh hưởng hằng số
-  return JSON.parse(JSON.stringify(periodData));
+  const cloned: ReviewGuideData = JSON.parse(JSON.stringify(periodData));
+  cloned.topics.forEach(t => {
+    t.topicTitle = normalizeNfc(t.topicTitle);
+    t.lessons.forEach(l => {
+      l.lessonTitle = normalizeNfc(l.lessonTitle);
+      l.criteria = l.criteria.map(normalizeNfc);
+    });
+  });
+  return cloned;
 };
 
 /**
- * Sinh mã HTML hoàn chỉnh chuẩn phong cách Tinhoc9_OnTapGiuaHKI2627.pdf
- * Khung bảng viền đen, header 2 cột, font Times New Roman, căn lề chuẩn A4
+ * Sinh mã HTML hoàn chỉnh với thiết kế chuyên nghiệp, viền thanh mảnh sắc nét,
+ * không tô màu nền bảng, sẵn sàng in A4 gửi học sinh ngay lập tức.
  */
 export const generateReviewGuideHtml = (guide: ReviewGuideData): string => {
   const topicsRowsHtml = guide.topics.map(topic => {
     const lessonsContent = topic.lessons.map(lesson => {
-      const lessonTitleHtml = lesson.lessonTitle ? `<div style="font-weight: bold; margin-top: 6px; margin-bottom: 4px;">${lesson.lessonTitle}</div>` : '';
+      const lessonTitleHtml = lesson.lessonTitle
+        ? `<div style="font-weight: bold; margin-top: 6pt; margin-bottom: 3pt; color: #000;">${normalizeNfc(lesson.lessonTitle)}</div>`
+        : '';
       const criteriaHtml = lesson.criteria.map(crit => {
-        return `<div style="margin-left: 12px; margin-bottom: 5px; text-align: justify; line-height: 1.45;">${crit}</div>`;
+        return `<div style="margin-left: 14pt; margin-bottom: 4pt; text-align: justify; line-height: 1.4;">${normalizeNfc(crit)}</div>`;
       }).join('');
       return `${lessonTitleHtml}${criteriaHtml}`;
     }).join('');
 
     return `
       <tr>
-        <td style="border: 1.5pt solid black; padding: 8px 12px; vertical-align: top;">
-          <div style="font-weight: bold; font-size: 13.5pt; margin-bottom: 4px; text-transform: uppercase;">
-            ${topic.topicTitle}
+        <td style="border: 0.75pt solid #334155; padding: 8pt 12pt; vertical-align: top;">
+          <div style="font-weight: bold; font-size: 12.5pt; margin-bottom: 4pt; text-transform: uppercase; color: #000;">
+            ${normalizeNfc(topic.topicTitle)}
           </div>
           ${lessonsContent}
         </td>
@@ -1071,21 +1327,21 @@ export const generateReviewGuideHtml = (guide: ReviewGuideData): string => {
 
   const notesRowHtml = `
     <tr>
-      <td style="border: 1.5pt solid black; padding: 10px 14px; vertical-align: top; background-color: #fafafa;">
-        <div style="font-weight: bold; text-decoration: underline; margin-bottom: 8px; font-size: 13pt;">
+      <td style="border: 0.75pt solid #334155; padding: 8pt 12pt; vertical-align: top;">
+        <div style="font-weight: bold; text-decoration: underline; margin-bottom: 6pt; font-size: 12.5pt;">
           Lưu ý:
         </div>
-        <div style="margin-left: 16px; margin-bottom: 6px; line-height: 1.45;">
-          - Thực hiện lại các câu hỏi <b>Củng cố</b> <span style="display:inline-block; vertical-align:middle; font-size:14pt; margin: 0 2px;">❓</span> trong bài học của bài ${guide.notes.cungCoLessons}.
+        <div style="margin-left: 12pt; margin-bottom: 4pt; line-height: 1.4;">
+          - Thực hiện lại các câu hỏi <b>Củng cố</b> trong bài học của bài: ${normalizeNfc(guide.notes.cungCoLessons)}.
         </div>
-        <div style="margin-left: 16px; margin-bottom: 6px; line-height: 1.45;">
-          - Thực hiện lại các câu hỏi <b>Luyện tập</b> <span style="display:inline-block; vertical-align:middle; font-size:14pt; margin: 0 2px;">✏️</span> của bài ${guide.notes.luyenTapLessons}.
+        <div style="margin-left: 12pt; margin-bottom: 4pt; line-height: 1.4;">
+          - Thực hiện lại các câu hỏi <b>Luyện tập</b> của bài: ${normalizeNfc(guide.notes.luyenTapLessons)}.
         </div>
-        <div style="margin-left: 16px; margin-bottom: 8px; line-height: 1.45;">
-          - ${guide.notes.sbtNote}
+        <div style="margin-left: 12pt; margin-bottom: 6pt; line-height: 1.4;">
+          - ${normalizeNfc(guide.notes.sbtNote)}
         </div>
-        <div style="margin-top: 6px; font-size: 13pt;">
-          Link ôn tập trắc nghiệm: <a href="https://${guide.notes.quizLink.replace(/^https?:\/\//, '')}" target="_blank" style="color: #b02a37; text-decoration: underline; font-weight: bold;">${guide.notes.quizLink}</a>
+        <div style="margin-top: 4pt; font-size: 12.5pt;">
+          Link ôn tập trắc nghiệm: <a href="https://${guide.notes.quizLink.replace(/^https?:\/\//, '')}" target="_blank" style="color: #1d4ed8; text-decoration: underline; font-weight: bold;">${guide.notes.quizLink}</a>
         </div>
       </td>
     </tr>
@@ -1096,16 +1352,16 @@ export const generateReviewGuideHtml = (guide: ReviewGuideData): string => {
 <html lang="vi">
 <head>
   <meta charset="UTF-8">
-  <title>${guide.examTitle} - ${guide.subject}</title>
+  <title>${normalizeNfc(guide.examTitle)} - ${normalizeNfc(guide.subject)}</title>
   <style>
     @page {
       size: A4 portrait;
-      margin: 1.5cm 2.0cm 1.5cm 2.0cm;
+      margin: 1.5cm 1.8cm 1.5cm 1.8cm;
     }
     body {
       font-family: 'Times New Roman', 'Liberation Serif', Times, serif;
-      font-size: 13pt;
-      line-height: 1.35;
+      font-size: 12.5pt;
+      line-height: 1.38;
       color: #000;
       margin: 0;
       padding: 0;
@@ -1115,36 +1371,36 @@ export const generateReviewGuideHtml = (guide: ReviewGuideData): string => {
       width: 100%;
       border-collapse: collapse;
       border: none;
-      margin-bottom: 16px;
+      margin-bottom: 12pt;
     }
     .header-table td {
       border: none;
       vertical-align: top;
-      padding: 2px 4px;
+      padding: 2pt 4pt;
     }
     .header-left {
       text-align: center;
-      width: 48%;
+      width: 46%;
     }
     .header-right {
       text-align: center;
-      width: 52%;
+      width: 54%;
     }
     .content-table {
       width: 100%;
       border-collapse: collapse;
-      border: 1.5pt solid black;
-      margin-bottom: 16px;
+      border: 1pt solid #0f172a;
+      margin-bottom: 14pt;
     }
     .content-table td {
-      border: 1.5pt solid black;
+      border: 0.75pt solid #334155;
     }
     .footer-end {
       text-align: center;
-      margin-top: 18px;
+      margin-top: 14pt;
       font-weight: bold;
       letter-spacing: 2px;
-      font-size: 13pt;
+      font-size: 12pt;
     }
     @media print {
       body {
@@ -1162,27 +1418,29 @@ export const generateReviewGuideHtml = (guide: ReviewGuideData): string => {
   <table class="header-table">
     <tr>
       <td class="header-left">
-        <div style="font-size: 12.5pt; font-weight: 500; text-transform: uppercase;">${guide.subDepartment}</div>
-        <div style="font-size: 13pt; font-weight: bold; text-transform: uppercase; margin-top: 2px;">
-          <u>${guide.schoolName}</u>
+        <div style="font-size: 12pt; font-weight: normal; text-transform: uppercase;">${normalizeNfc(guide.subDepartment)}</div>
+        <div style="font-size: 12.5pt; font-weight: bold; text-transform: uppercase; margin-top: 2pt;">
+          <u>${normalizeNfc(guide.schoolName)}</u>
         </div>
       </td>
       <td class="header-right">
-        <div style="font-size: 13.5pt; font-weight: bold; text-transform: uppercase;">${guide.examTitle}</div>
-        <div style="font-size: 12.5pt; margin-top: 2px;">${guide.schoolYear}</div>
-        <div style="font-size: 13pt; font-weight: bold; text-transform: uppercase; margin-top: 2px;">${guide.subject}</div>
+        <div style="font-size: 13pt; font-weight: bold; text-transform: uppercase;">${normalizeNfc(guide.examTitle)}</div>
+        <div style="font-size: 12pt; margin-top: 2pt;">${normalizeNfc(guide.schoolYear)}</div>
+        <div style="font-size: 12.5pt; font-weight: bold; text-transform: uppercase; margin-top: 2pt;">${normalizeNfc(guide.subject)}</div>
       </td>
     </tr>
   </table>
 
-  <!-- BẢNG KHUNG NỘI DUNG ÔN TẬP -->
+  <!-- BẢNG KHUNG NỘI DUNG ÔN TẬP CHUYÊN NGHIỆP -->
   <table class="content-table">
-    ${topicsRowsHtml}
-    ${notesRowHtml}
+    <tbody>
+      ${topicsRowsHtml}
+      ${notesRowHtml}
+    </tbody>
   </table>
 
   <!-- CHÂN TRANG -->
-  <div class="footer-end">------HẾT------</div>
+  <div class="footer-end">--- HẾT ---</div>
 
 </body>
 </html>

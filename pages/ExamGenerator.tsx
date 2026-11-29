@@ -238,6 +238,7 @@ const ExamGenerator: React.FC = () => {
     const [reviewGuideGrade, setReviewGuideGrade] = useState<'6' | '7' | '8' | '9'>('9');
     const [reviewGuidePeriod, setReviewGuidePeriod] = useState<ExamPeriodType>('giua-khi-1');
     const [reviewGuideMatrixName, setReviewGuideMatrixName] = useState<string>('');
+    const [reviewGuideMatrixData, setReviewGuideMatrixData] = useState<ImportedMatrixData | null>(null);
 
     const handleOpenReviewGuide = (targetMatrix?: ImportedMatrixData | null) => {
         const mat = targetMatrix || importedMatrix;
@@ -247,6 +248,7 @@ const ExamGenerator: React.FC = () => {
         setReviewGuideGrade(validGrade);
         setReviewGuidePeriod(p);
         setReviewGuideMatrixName(mat?.thongTinChung?.tenDe || '');
+        setReviewGuideMatrixData(mat || null);
         setIsReviewGuideOpen(true);
     };
     const [exportType, setExportType] = useState<'current' | 'all' | 'hskt_both' | 'hskt_exam' | 'hskt_grading' | 'key_matrix' | 'full_dossier' | 'azota_current' | 'azota_all'>('current');
@@ -4954,6 +4956,8 @@ const ExamGenerator: React.FC = () => {
                 initialGrade={reviewGuideGrade}
                 initialPeriod={reviewGuidePeriod}
                 matrixName={reviewGuideMatrixName}
+                matrixData={reviewGuideMatrixData}
+                examQuestions={generatedTest}
             />
 
             {/* TOAST NOTIFICATION */}

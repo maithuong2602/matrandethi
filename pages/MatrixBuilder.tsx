@@ -2728,6 +2728,7 @@ const MatrixBuilder: React.FC = () => {
                 initialGrade={reviewGuideGrade}
                 initialPeriod={reviewGuidePeriod}
                 matrixName={reviewGuideMatrixName}
+                matrixData={currentDirectory?.matrixData}
             />
         </div>
     );

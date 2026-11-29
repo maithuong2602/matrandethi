@@ -7,6 +7,8 @@ import {
   ReviewGuideData, 
   ExamPeriodType, 
   getReviewGuideDefaultData, 
+  buildReviewGuideFromMatrixOrExam,
+  normalizeNfc,
   generateReviewGuideHtml, 
   exportReviewGuideToWord, 
   printReviewGuide, 
@@ -19,6 +21,8 @@ interface ReviewGuideModalProps {
   initialGrade?: '6' | '7' | '8' | '9';
   initialPeriod?: ExamPeriodType;
   matrixName?: string;
+  matrixData?: any;
+  examQuestions?: any[];
 }
 
 export const ReviewGuideModal: React.FC<ReviewGuideModalProps> = ({
@@ -26,35 +30,55 @@ export const ReviewGuideModal: React.FC<ReviewGuideModalProps> = ({
   onClose,
   initialGrade = '9',
   initialPeriod = 'giua-khi-1',
-  matrixName
+  matrixName,
+  matrixData,
+  examQuestions
 }) => {
   const safeInitialGrade: '6' | '7' | '8' | '9' = (['6', '7', '8', '9'].includes(initialGrade as string) ? initialGrade : '9') as '6' | '7' | '8' | '9';
   const safeInitialPeriod: ExamPeriodType = initialPeriod || 'giua-khi-1';
 
   const [selectedGrade, setSelectedGrade] = useState<'6' | '7' | '8' | '9'>(safeInitialGrade);
   const [selectedPeriod, setSelectedPeriod] = useState<ExamPeriodType>(safeInitialPeriod);
+  const hasMatrixOrExamContext = !!(matrixData || (Array.isArray(examQuestions) && examQuestions.length > 0));
+  const [filterByMatrix, setFilterByMatrix] = useState<boolean>(hasMatrixOrExamContext);
+
+  const computeGuideData = (g: '6' | '7' | '8' | '9', p: ExamPeriodType, useFilter: boolean): ReviewGuideData => {
+    if (useFilter && (matrixData || (Array.isArray(examQuestions) && examQuestions.length > 0))) {
+      return buildReviewGuideFromMatrixOrExam({
+        grade: g,
+        period: p,
+        matrixData,
+        examQuestions,
+        matrixName
+      });
+    }
+    return getReviewGuideDefaultData(g, p);
+  };
+
   const [guideData, setGuideData] = useState<ReviewGuideData>(() => 
-    getReviewGuideDefaultData(safeInitialGrade, safeInitialPeriod)
+    computeGuideData(safeInitialGrade, safeInitialPeriod, hasMatrixOrExamContext)
   );
   const [activeTab, setActiveTab] = useState<'preview' | 'edit'>('preview');
   const [copied, setCopied] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
-  // Cập nhật dữ liệu khi thay đổi khối hoặc kỳ thi
+  // Cập nhật dữ liệu khi thay đổi khối hoặc kỳ thi hoặc chế độ lọc
   useEffect(() => {
-    setGuideData(getReviewGuideDefaultData(selectedGrade, selectedPeriod));
-  }, [selectedGrade, selectedPeriod]);
+    setGuideData(computeGuideData(selectedGrade, selectedPeriod, filterByMatrix));
+  }, [selectedGrade, selectedPeriod, filterByMatrix]);
 
   // Cập nhật khi mở modal với props mới
   useEffect(() => {
     if (isOpen) {
       const g = (['6', '7', '8', '9'].includes(initialGrade as string) ? initialGrade : '9') as '6' | '7' | '8' | '9';
       const p = initialPeriod || 'giua-khi-1';
+      const hasCtx = !!(matrixData || (Array.isArray(examQuestions) && examQuestions.length > 0));
       setSelectedGrade(g);
       setSelectedPeriod(p);
-      setGuideData(getReviewGuideDefaultData(g, p));
+      setFilterByMatrix(hasCtx);
+      setGuideData(computeGuideData(g, p, hasCtx));
     }
-  }, [isOpen, initialGrade, initialPeriod]);
+  }, [isOpen, initialGrade, initialPeriod, matrixData, examQuestions]);
 
   if (!isOpen) return null;
 
@@ -325,24 +349,24 @@ export const ReviewGuideModal: React.FC<ReviewGuideModalProps> = ({
                 </div>
               </div>
 
-              {/* Bảng khung nội dung ôn tập viền đen */}
-              <div className="border-[1.5px] border-black divide-y-[1.5px] divide-black text-[13pt] leading-relaxed">
+              {/* Bảng khung nội dung ôn tập viền thanh mảnh chuyên nghiệp */}
+              <div className="border border-slate-700 divide-y divide-slate-400 text-[12.5pt] leading-relaxed bg-white">
                 {guideData.topics.map((topic, tIdx) => (
                   <div key={topic.id || tIdx} className="p-3.5">
-                    <div className="font-bold uppercase text-[13.5pt] mb-2">
-                      {topic.topicTitle}
+                    <div className="font-bold uppercase text-[12.5pt] mb-1.5 text-slate-900">
+                      {normalizeNfc(topic.topicTitle)}
                     </div>
                     {topic.lessons.map((lesson, lIdx) => (
                       <div key={lesson.id || lIdx} className="mb-2 last:mb-0">
                         {lesson.lessonTitle && (
-                          <div className="font-bold mt-1.5 mb-1">
-                            {lesson.lessonTitle}
+                          <div className="font-bold mt-1.5 mb-1 text-slate-900">
+                            {normalizeNfc(lesson.lessonTitle)}
                           </div>
                         )}
                         <div className="space-y-1">
                           {lesson.criteria.map((crit, cIdx) => (
-                            <div key={cIdx} className="pl-3 text-justify leading-normal">
-                              {crit}
+                            <div key={cIdx} className="pl-3.5 text-justify leading-normal text-slate-800">
+                              {normalizeNfc(crit)}
                             </div>
                           ))}
                         </div>
@@ -352,32 +376,24 @@ export const ReviewGuideModal: React.FC<ReviewGuideModalProps> = ({
                 ))}
 
                 {/* Hàng Lưu ý */}
-                <div className="p-3.5 bg-amber-50/20">
-                  <div className="font-bold underline mb-2">Lưu ý:</div>
-                  <div className="space-y-1.5 pl-3">
-                    <div className="flex items-center gap-1.5">
-                      <span>- Thực hiện lại các câu hỏi <strong>Củng cố</strong></span>
-                      <span className="inline-block w-4 h-4 leading-4 text-center rounded-full bg-blue-100 text-sky-600 font-bold text-[10px] border border-sky-300">
-                        ?
-                      </span>
-                      <span>trong bài học của bài {guideData.notes.cungCoLessons}.</span>
-                    </div>
-
-                    <div className="flex items-center gap-1.5">
-                      <span>- Thực hiện lại các câu hỏi <strong>Luyện tập</strong></span>
-                      <span className="inline-block w-4 h-4 leading-4 text-center rounded bg-amber-100 text-amber-700 font-bold text-[10px] border border-amber-300">
-                        ✍
-                      </span>
-                      <span>của bài {guideData.notes.luyenTapLessons}.</span>
+                <div className="p-3.5 bg-white">
+                  <div className="font-bold underline mb-1.5 text-slate-900">Lưu ý:</div>
+                  <div className="space-y-1 pl-3 text-slate-800 leading-normal">
+                    <div>
+                      - Thực hiện lại các câu hỏi <strong>Củng cố</strong> trong bài học của bài: {normalizeNfc(guideData.notes.cungCoLessons)}.
                     </div>
 
                     <div>
-                      - {guideData.notes.sbtNote}
+                      - Thực hiện lại các câu hỏi <strong>Luyện tập</strong> của bài: {normalizeNfc(guideData.notes.luyenTapLessons)}.
                     </div>
 
-                    <div className="mt-2 font-sans text-[12pt]">
+                    <div>
+                      - {normalizeNfc(guideData.notes.sbtNote)}
+                    </div>
+
+                    <div className="mt-1.5 text-[12pt]">
                       Link ôn tập trắc nghiệm:{' '}
-                      <span className="text-purple-700 underline font-semibold cursor-pointer">
+                      <span className="text-blue-700 underline font-semibold cursor-pointer">
                         {guideData.notes.quizLink}
                       </span>
                     </div>
@@ -386,8 +402,8 @@ export const ReviewGuideModal: React.FC<ReviewGuideModalProps> = ({
               </div>
 
               {/* Chân trang kết thúc */}
-              <div className="text-center font-bold text-[13pt] tracking-widest mt-6">
-                ------HẾT------
+              <div className="text-center font-bold text-[12pt] tracking-widest mt-5 text-slate-900">
+                --- HẾT ---
               </div>
             </div>
           ) : (

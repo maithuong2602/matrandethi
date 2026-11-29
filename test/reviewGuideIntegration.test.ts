@@ -3,6 +3,7 @@ import {
   detectExamPeriodFromContext, 
   detectGradeFromMatrixOrFolder, 
   getReviewGuideDefaultData, 
+  buildReviewGuideFromMatrixOrExam,
   generateReviewGuideHtml, 
   copyReviewGuidePlainText 
 } from '../services/reviewGuideService';
@@ -41,16 +42,49 @@ describe('Review Guide Integration Tests', () => {
     });
   });
 
-  it('generates HTML table formatted according to Le Hong Phong template', () => {
+  it('generates professional HTML table with refined borders and no background shading', () => {
     const guide9GK1 = getReviewGuideDefaultData('9', 'giua-khi-1');
     const html = generateReviewGuideHtml(guide9GK1);
 
     expect(html).toContain('TRƯỜNG THCS LÊ HỒNG PHONG');
     expect(html).toContain('HƯỚNG DẪN ÔN TẬP GIỮA KÌ I');
-    expect(html).toContain('border: 1.5pt solid black');
+    expect(html).toContain('border: 0.75pt solid #334155');
+    expect(html).not.toContain('background-color: #fafafa');
     expect(html).toContain('Chủ đề 1: MÁY TÍNH VÀ CỘNG ĐỒNG');
     expect(html).toContain('bom.so/gk1lop9');
-    expect(html).toContain('------HẾT------');
+    expect(html).toContain('--- HẾT ---');
+  });
+
+  it('dynamically builds Review Guide strictly matching lessons in Matrix and Exam', () => {
+    const mockMatrixData = {
+      chiTiet: [
+        {
+          thongTinChung: { stt: '1', chuong: 'Chủ đề 1: Máy tính và cộng đồng', noiDung: 'Lịch sử', bai: 'Bài 1: Lược sử công cụ tính toán', soTiet: 2, daThi: false },
+          yeuCauCanDat: '<div>+ Trình bày được sơ lược lịch sử phát triển máy tính.</div>',
+          tracNghiem: { NB: 2, TH: 1, VD: 0, VDC: 0 },
+          tuLuan: { NB: 0, TH: 0, VD: 0, VDC: 0 }
+        },
+        {
+          thongTinChung: { stt: '2', chuong: 'Chủ đề 4: Ứng dụng tin học', noiDung: 'Trực quan hóa', bai: 'Bài 7: Trực quan hóa dữ liệu', soTiet: 2, daThi: false },
+          yeuCauCanDat: '<div>+ Tạo được biểu đồ phù hợp với dữ liệu.</div>',
+          tracNghiem: { NB: 1, TH: 1, VD: 0, VDC: 0 },
+          tuLuan: { NB: 0, TH: 0, VD: 1, VDC: 0 }
+        }
+      ]
+    };
+
+    const guide = buildReviewGuideFromMatrixOrExam({
+      grade: '8',
+      period: 'cuoi-khi-1',
+      matrixData: mockMatrixData
+    });
+
+    const allTitles = guide.topics.flatMap(t => t.lessons.map(l => l.lessonTitle)).join(' | ');
+    expect(allTitles).toContain('Bài 1');
+    expect(allTitles).toContain('Bài 7');
+    expect(allTitles).not.toContain('Bài 8a-11a');
+    expect(guide.notes.cungCoLessons).toBe('1, 7');
+    expect(guide.notes.luyenTapLessons).toBe('1, 7');
   });
 
   it('copies plain text formatted for Zalo sharing', () => {

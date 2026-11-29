@@ -716,12 +716,12 @@ export const generateExamWordHtml = (questions: any[], headerInfo: any) => {
             const chunk = tfQuestions.slice(i, i + chunkSize);
             const subColWidth = (82 / (chunk.length * 4)).toFixed(2);
             html += `<table style="border-collapse: collapse; margin: 4pt auto 8pt auto; width: 100%; table-layout: fixed; font-size: 11pt; text-align: center;">`;
-            html += `<tr><td style="border: 1px solid black; font-weight: bold; padding: 3px; width: 18%; background-color: #f7f7f7;">Câu hỏi</td>`;
+            html += `<tr><td style="border: 1px solid black; font-weight: bold; padding: 3px; width: 18%;">Câu hỏi</td>`;
             chunk.forEach((q, cIdx) => {
                 const qNum = questionIndexMap.get(getQuestionKey(q, cIdx)) || '';
-                html += `<td colspan="4" style="border: 1px solid black; font-weight: bold; padding: 3px; background-color: #f7f7f7;">Câu ${qNum}</td>`;
+                html += `<td colspan="4" style="border: 1px solid black; font-weight: bold; padding: 3px;">Câu ${qNum}</td>`;
             });
-            html += `</tr><tr><td style="border: 1px solid black; font-weight: bold; padding: 3px; background-color: #fafafa;">Lệnh hỏi</td>`;
+            html += `</tr><tr><td style="border: 1px solid black; font-weight: bold; padding: 3px;">Lệnh hỏi</td>`;
             chunk.forEach(() => {
                 ['a', 'b', 'c', 'd'].forEach(letter => {
                     html += `<td style="border: 1px solid black; font-weight: bold; padding: 3px; width: ${subColWidth}%;">${letter}</td>`;
@@ -896,14 +896,12 @@ export const generateExamWordHtml = (questions: any[], headerInfo: any) => {
     // Grading Table Header
     let gradingTableStart = `
         <table style="width: 100%; border-collapse: collapse; font-family: 'Times New Roman', serif; font-size: 13pt;">
-            <thead>
+            <tbody>
                 <tr style="font-weight: bold; text-align: center;">
                     <td style="border: 1px solid black; padding: 5px; width: 22%;">Phần</td>
                     <td style="border: 1px solid black; padding: 5px; width: 63%;">Đáp án / Hướng dẫn chấm</td>
                     <td style="border: 1px solid black; padding: 5px; width: 15%;">Điểm</td>
                 </tr>
-            </thead>
-            <tbody>
     `;
 
     let gradingRowsHtml = '';
@@ -1022,7 +1020,7 @@ export const generateExamWordHtml = (questions: any[], headerInfo: any) => {
                         if (idx < sec.questions.length) {
                             const q = sec.questions[idx];
                             const qNum = questionIndexMap.get(getQuestionKey(q, idx)) || (idx + 1);
-                            grid += `<td width="${(100 / cols).toFixed(2)}%" style="border: 1px solid black; font-weight: bold; padding: 2px; background-color: #f0f0f0; width: ${100 / cols}%;">${qNum}</td>`;
+                            grid += `<td width="${(100 / cols).toFixed(2)}%" style="border: 1px solid black; font-weight: bold; padding: 2px; width: ${100 / cols}%;">${qNum}</td>`;
                         } else {
                             grid += `<td width="${(100 / cols).toFixed(2)}%" style="border: 1px solid black; padding: 2px; width: ${100 / cols}%;">&nbsp;</td>`;
                         }
@@ -1057,7 +1055,7 @@ export const generateExamWordHtml = (questions: any[], headerInfo: any) => {
                 `;
             } else {
                 let tfGrid = `<table style="width: 100%; border-collapse: collapse; text-align: center; font-size: 11pt; margin: 0 auto;">
-                    <tr style="background-color: #f0f0f0; font-weight: bold;">
+                    <tr style="font-weight: bold;">
                         <td style="border: 1px solid black; padding: 3px; width: 25%;">Câu hỏi</td>
                         <td style="border: 1px solid black; padding: 3px; width: 75%;">Đáp án các ý (a, b, c, d)</td>
                     </tr>`;
@@ -1126,7 +1124,7 @@ export const generateExamWordHtml = (questions: any[], headerInfo: any) => {
                     if (idx < sec.questions.length) {
                         const q = sec.questions[idx];
                         const qNum = questionIndexMap.get(getQuestionKey(q, idx)) || (idx + 1);
-                        grid += `<td width="${(100 / cols).toFixed(2)}%" style="border: 1px solid black; font-weight: bold; padding: 2px; background-color: #f0f0f0; width: ${100 / cols}%;">${qNum}</td>`;
+                        grid += `<td width="${(100 / cols).toFixed(2)}%" style="border: 1px solid black; font-weight: bold; padding: 2px; width: ${100 / cols}%;">${qNum}</td>`;
                     } else {
                         grid += `<td width="${(100 / cols).toFixed(2)}%" style="border: 1px solid black; padding: 2px; width: ${100 / cols}%;">&nbsp;</td>`;
                     }
@@ -1670,7 +1668,6 @@ export const generatePrintHTML = (data: MatrixData, examName: string) => {
             }
             th { 
                 font-weight: bold; 
-                background-color: #f2f2f2; 
             }
             .text-left { text-align: left; }
             .align-top { vertical-align: top; }
@@ -2086,7 +2083,7 @@ export const generatePrintHTML = (data: MatrixData, examName: string) => {
                 <col class="col-level"> <col class="col-level">
                 <col class="col-total">
             </colgroup>
-            <thead>
+            <tbody>
                 <tr>
                     <th rowspan="3">TT</th>
                     <th rowspan="3">Chương/Chủ đề</th>
@@ -2104,8 +2101,8 @@ export const generatePrintHTML = (data: MatrixData, examName: string) => {
                     <th>TNKQ</th><th>TL</th>
                     <th>TNKQ</th><th>TL</th>
                 </tr>
-            </thead>
-            <tbody>${matrixBodyHtml}</tbody>
+                ${matrixBodyHtml}
+            </tbody>
             ${matrixFooterHtml}
         </table>`;
 
@@ -2120,7 +2117,7 @@ export const generatePrintHTML = (data: MatrixData, examName: string) => {
                 <col class="col-req">
                 <col class="col-level"><col class="col-level"><col class="col-level">
             </colgroup>
-            <thead>
+            <tbody>
                 <tr>
                     <th rowspan="2">TT</th><th rowspan="2">Chương/Chủ đề</th>
                     <th rowspan="2">Nội dung/Đơn vị kiến thức</th>
@@ -2131,8 +2128,8 @@ export const generatePrintHTML = (data: MatrixData, examName: string) => {
                 <tr>
                     <th>Nhận biết<br/>(TNKQ)</th><th>Thông hiểu<br/>(TNKQ)</th><th>Vận dụng<br/>(TL)</th>
                 </tr>
-            </thead>
-            <tbody>${specBodyHtml}</tbody>
+                ${specBodyHtml}
+            </tbody>
             ${specFooterHtml}
         </table>`;
 
@@ -2443,15 +2440,17 @@ export const generatePrintHTML = (data: MatrixData, examName: string) => {
                         });
                     }
 
-                    const rowPtB = cfg.mc.B.count * mcPt + cfg.tf.B.count * tfPt + cfg.sa.B.count * saPt + cfg.essay.B.count * rEssayPt;
-                    const rowPtH = cfg.mc.H.count * mcPt + cfg.tf.H.count * tfPt + cfg.sa.H.count * saPt + cfg.essay.H.count * rEssayPt;
-                    const rowPtVD = cfg.mc.VD.count * mcPt + cfg.tf.VD.count * tfPt + cfg.sa.VD.count * saPt + cfg.essay.VD.count * rEssayPt;
+                    const getCellPt = (cell: any, defaultPt: number) => (cell?.points !== undefined && !isNaN(cell.points)) ? cell.points : defaultPt;
+
+                    const rowPtB = cfg.mc.B.count * getCellPt(cfg.mc.B, mcPt) + cfg.tf.B.count * getCellPt(cfg.tf.B, tfPt) + cfg.sa.B.count * getCellPt(cfg.sa.B, saPt) + cfg.essay.B.count * getCellPt(cfg.essay.B, rEssayPt);
+                    const rowPtH = cfg.mc.H.count * getCellPt(cfg.mc.H, mcPt) + cfg.tf.H.count * getCellPt(cfg.tf.H, tfPt) + cfg.sa.H.count * getCellPt(cfg.sa.H, saPt) + cfg.essay.H.count * getCellPt(cfg.essay.H, rEssayPt);
+                    const rowPtVD = cfg.mc.VD.count * getCellPt(cfg.mc.VD, mcPt) + cfg.tf.VD.count * getCellPt(cfg.tf.VD, tfPt) + cfg.sa.VD.count * getCellPt(cfg.sa.VD, saPt) + cfg.essay.VD.count * getCellPt(cfg.essay.VD, rEssayPt);
 
                     ptB += rowPtB; ptH += rowPtH; ptVD += rowPtVD;
-                    ptMC += (cfg.mc.B.count + cfg.mc.H.count + cfg.mc.VD.count) * mcPt;
-                    ptTF += (cfg.tf.B.count + cfg.tf.H.count + cfg.tf.VD.count) * tfPt;
-                    ptSA += (cfg.sa.B.count + cfg.sa.H.count + cfg.sa.VD.count) * saPt;
-                    ptEssay += (cfg.essay.B.count + cfg.essay.H.count + cfg.essay.VD.count) * rEssayPt;
+                    ptMC += cfg.mc.B.count * getCellPt(cfg.mc.B, mcPt) + cfg.mc.H.count * getCellPt(cfg.mc.H, mcPt) + cfg.mc.VD.count * getCellPt(cfg.mc.VD, mcPt);
+                    ptTF += cfg.tf.B.count * getCellPt(cfg.tf.B, tfPt) + cfg.tf.H.count * getCellPt(cfg.tf.H, tfPt) + cfg.tf.VD.count * getCellPt(cfg.tf.VD, tfPt);
+                    ptSA += cfg.sa.B.count * getCellPt(cfg.sa.B, saPt) + cfg.sa.H.count * getCellPt(cfg.sa.H, saPt) + cfg.sa.VD.count * getCellPt(cfg.sa.VD, saPt);
+                    ptEssay += cfg.essay.B.count * getCellPt(cfg.essay.B, rEssayPt) + cfg.essay.H.count * getCellPt(cfg.essay.H, rEssayPt) + cfg.essay.VD.count * getCellPt(cfg.essay.VD, rEssayPt);
 
                     subPts += rowPtB + rowPtH + rowPtVD;
                 });
@@ -2565,7 +2564,7 @@ export const generatePrintHTML = (data: MatrixData, examName: string) => {
         matrixTableHtml = `
             <p class="table-caption" style="font-size: 13pt; font-weight: bold; margin: 12pt 0pt 8pt 0pt; padding-top: 6pt; text-align: center; text-transform: uppercase; line-height: 1.35; page-break-after: avoid;">1. MA TRẬN ĐỀ KIỂM TRA ĐỊNH KÌ (${examName.toUpperCase()})</p>
             <table align="center" style="width: 96%; margin: 0 auto 10pt auto;" cellpadding="0" cellspacing="0">
-                <thead>
+                <tbody>
                     <tr>
                         <th rowspan="4">TT</th>
                         <th rowspan="4">Chủ đề/Chương</th>
@@ -2590,8 +2589,8 @@ export const generatePrintHTML = (data: MatrixData, examName: string) => {
                         <th>Biết</th><th>Hiểu</th><th>Vận dụng</th>
                         <th>Biết</th><th>Hiểu</th><th>Vận dụng</th>
                     </tr>
-                </thead>
-                <tbody>${newMatrixBody}</tbody>
+                    ${newMatrixBody}
+                </tbody>
                 <tfoot>
                     <tr>
                         <td colspan="3"><b>Tổng số câu/lệnh hỏi</b></td>
@@ -2626,7 +2625,7 @@ export const generatePrintHTML = (data: MatrixData, examName: string) => {
         specTableHtml = `
             <p class="table-caption" style="font-size: 13pt; font-weight: bold; margin: 12pt 0pt 8pt 0pt; padding-top: 6pt; text-align: center; text-transform: uppercase; line-height: 1.35; page-break-after: avoid;">2. BẢN ĐẶC TẢ ĐỀ KIỂM TRA ĐỊNH KÌ (${examName.toUpperCase()})</p>
             <table align="center" style="width: 96%; margin: 0 auto 10pt auto;" cellpadding="0" cellspacing="0">
-                <thead>
+                <tbody>
                     <tr>
                         <th rowspan="4">TT</th>
                         <th rowspan="4">Chủ đề/Chương</th>
@@ -2649,8 +2648,8 @@ export const generatePrintHTML = (data: MatrixData, examName: string) => {
                         ${useShortAnswer ? '<th>Biết</th><th>Hiểu</th><th>Vận dụng</th>' : ''}
                         <th>Biết</th><th>Hiểu</th><th>Vận dụng</th>
                     </tr>
-                </thead>
-                <tbody>${newSpecBody}</tbody>
+                    ${newSpecBody}
+                </tbody>
                 <tfoot>
                     <tr>
                         <td colspan="4"><b>Tổng số câu</b></td>
@@ -2913,17 +2912,16 @@ export const generateMultiCodeAnswerKeyMatrixHtml = (
     const maxQuestions = Math.max(...variants.map(v => v.questions.length));
 
     let headerRows = `<tr>
-        <th style="border: 1px solid black; padding: 6px; background-color: #f0f0f0; text-align: center; width: 60px;">Câu</th>`;
+        <th style="border: 1px solid black; padding: 6px; text-align: center; width: 60px;">Câu</th>`;
     variants.forEach(v => {
-        headerRows += `<th style="border: 1px solid black; padding: 6px; background-color: #e8f0fe; text-align: center; font-weight: bold;">Mã đề ${v.code}</th>`;
+        headerRows += `<th style="border: 1px solid black; padding: 6px; text-align: center; font-weight: bold;">Mã đề ${v.code}</th>`;
     });
     headerRows += `</tr>`;
 
     let dataRows = '';
     for (let i = 0; i < maxQuestions; i++) {
         const qNum = i + 1;
-        const rowBg = i % 2 === 0 ? '#ffffff' : '#fafafa';
-        dataRows += `<tr style="background-color: ${rowBg};">
+        dataRows += `<tr>
             <td style="border: 1px solid black; padding: 5px; text-align: center; font-weight: bold;">${qNum}</td>`;
 
         variants.forEach(v => {
@@ -2968,10 +2966,8 @@ export const generateMultiCodeAnswerKeyMatrixHtml = (
             <div class="subtitle">(Áp dụng cho các mã đề: ${variants.map(v => v.code).join(', ')})</div>
 
             <table>
-                <thead>
-                    ${headerRows}
-                </thead>
                 <tbody>
+                    ${headerRows}
                     ${dataRows}
                 </tbody>
             </table>
