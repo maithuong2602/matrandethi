@@ -1624,13 +1624,72 @@ export const generateReviewGuideHtml = (guide: ReviewGuideData): string => {
  * mở trực tiếp trên Microsoft Word không bị lỗi font hay vỡ khung.
  */
 export const exportReviewGuideToWord = (guide: ReviewGuideData): void => {
-  const innerHtml = generateReviewGuideHtml(guide);
+  const topicsRowsHtml = guide.topics.map(topic => {
+    const lessonsContent = topic.lessons.map(lesson => {
+      const lessonTitleHtml = lesson.lessonTitle
+        ? `<p style="margin: 5pt 0 2pt 0; font-weight: bold; font-size: 12.5pt; color: #000;">${normalizeNfc(lesson.lessonTitle)}</p>`
+        : '';
+      const criteriaHtml = lesson.criteria.map(crit => {
+        return `<p style="margin: 2pt 0 2pt 14pt; text-align: justify; line-height: 1.3; font-size: 12pt; color: #000;">${normalizeNfc(crit)}</p>`;
+      }).join('');
+      return `${lessonTitleHtml}${criteriaHtml}`;
+    }).join('');
 
-  // Tạo tài liệu Word chuẩn HTML với namespace Word MSO
+    return `
+      <tr>
+        <td style="border: 0.75pt solid windowtext; mso-border-alt: solid windowtext .5pt; padding: 6pt 10pt; vertical-align: top;">
+          <p style="margin: 0 0 4pt 0; font-weight: bold; font-size: 12.5pt; text-transform: uppercase; color: #000;">
+            ${normalizeNfc(topic.topicTitle)}
+          </p>
+          ${lessonsContent}
+        </td>
+      </tr>
+    `;
+  }).join('');
+
+  const practiceRowHtml = (guide.practiceExercises && guide.practiceExercises.length > 0) ? `
+    <tr>
+      <td style="border: 0.75pt solid windowtext; mso-border-alt: solid windowtext .5pt; padding: 6pt 10pt; vertical-align: top;">
+        <p style="margin: 0 0 4pt 0; font-weight: bold; font-size: 12.5pt; text-transform: uppercase; color: #000;">
+          PHẦN VẬN DỤNG – BÀI TẬP TỰ LUẬN THỰC HÀNH Ở NHÀ
+        </p>
+        ${guide.practiceExercises.map(ex => `
+          <p style="margin: 4pt 0 2pt 0; font-weight: bold; font-size: 12pt; color: #000;">${normalizeNfc(ex.title)}</p>
+          <p style="margin: 0 0 3pt 0; text-align: justify; line-height: 1.3; font-size: 12pt; color: #000;">${normalizeNfc(ex.stem)}</p>
+          ${ex.subQuestions.map(sq => `<p style="margin: 2pt 0 2pt 14pt; text-align: justify; line-height: 1.3; font-size: 12pt; color: #000;">${normalizeNfc(sq)}</p>`).join('')}
+        `).join('')}
+      </td>
+    </tr>
+  ` : '';
+
+  const notesRowHtml = `
+    <tr>
+      <td style="border: 0.75pt solid windowtext; mso-border-alt: solid windowtext .5pt; padding: 6pt 10pt; vertical-align: top;">
+        <p style="margin: 0 0 4pt 0; font-weight: bold; text-decoration: underline; font-size: 12.5pt; color: #000;">
+          Lưu ý:
+        </p>
+        <p style="margin: 2pt 0 2pt 12pt; line-height: 1.3; font-size: 12pt;">
+          - Thực hiện lại các câu hỏi <b>Củng cố</b> trong bài học của bài: ${normalizeNfc(guide.notes.cungCoLessons)}.
+        </p>
+        <p style="margin: 2pt 0 2pt 12pt; line-height: 1.3; font-size: 12pt;">
+          - Thực hiện lại các câu hỏi <b>Luyện tập</b> của bài: ${normalizeNfc(guide.notes.luyenTapLessons)}.
+        </p>
+        <p style="margin: 2pt 0 4pt 12pt; line-height: 1.3; font-size: 12pt;">
+          - ${normalizeNfc(guide.notes.sbtNote)}
+        </p>
+        <p style="margin: 4pt 0 0 0; font-size: 12pt;">
+          Link ôn tập trắc nghiệm: <a href="https://${guide.notes.quizLink.replace(/^https?:\/\//, '')}" style="color: #0563C1; text-decoration: underline; font-weight: bold;">${guide.notes.quizLink}</a>
+        </p>
+      </td>
+    </tr>
+  `;
+
+  // Tạo tài liệu Word chuẩn HTML với namespace Word MSO (không lồng thẻ html/body, viền đơn sắc nét)
   const wordContent = `
 <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
 <head>
   <meta charset='utf-8'>
+  <title>${buildReviewGuideFileName(guide)}</title>
   <!--[if gte mso 9]>
   <xml>
     <w:WordDocument>
@@ -1643,33 +1702,55 @@ export const exportReviewGuideToWord = (guide: ReviewGuideData): void => {
   <style>
     @page Section1 {
       size: 21.0cm 29.7cm;
-      margin: 1.5cm 2.0cm 1.5cm 2.0cm;
+      margin: 1.5cm 1.8cm 1.5cm 1.8cm;
       mso-header-margin: 1.0cm;
       mso-footer-margin: 1.0cm;
       mso-paper-source: 0;
     }
-    div.Section1 {
-      page: Section1;
-    }
+    div.Section1 { page: Section1; }
     body {
       font-family: 'Times New Roman', serif;
-      font-size: 13pt;
-      line-height: 1.35;
-      color: #000;
+      font-size: 12.5pt;
+      color: #000000;
+      margin: 0;
+      padding: 0;
+    }
+    p {
+      mso-para-margin-top: 0pt;
+      mso-para-margin-bottom: 0pt;
     }
     table {
       border-collapse: collapse;
       mso-table-lspace: 0pt;
       mso-table-rspace: 0pt;
     }
-    td {
-      mso-line-height-rule: exactly;
-    }
   </style>
 </head>
 <body>
   <div class="Section1">
-    ${innerHtml}
+    <table border="0" cellspacing="0" cellpadding="2" style="width: 100%; border-collapse: collapse; border: none; mso-border-alt: none; margin-bottom: 10pt;">
+      <tr>
+        <td style="width: 46%; text-align: center; vertical-align: top; border: none; mso-border-alt: none;">
+          <p style="margin: 0; font-size: 12pt; text-transform: uppercase;">${normalizeNfc(guide.subDepartment)}</p>
+          <p style="margin: 2pt 0 0 0; font-size: 12.5pt; font-weight: bold; text-transform: uppercase;"><u>${normalizeNfc(guide.schoolName)}</u></p>
+        </td>
+        <td style="width: 54%; text-align: center; vertical-align: top; border: none; mso-border-alt: none;">
+          <p style="margin: 0; font-size: 13pt; font-weight: bold; text-transform: uppercase;">${normalizeNfc(guide.examTitle)}</p>
+          <p style="margin: 2pt 0 0 0; font-size: 12pt;">${normalizeNfc(guide.schoolYear)}</p>
+          <p style="margin: 2pt 0 0 0; font-size: 12.5pt; font-weight: bold; text-transform: uppercase;">${normalizeNfc(guide.subject)}</p>
+        </td>
+      </tr>
+    </table>
+
+    <table border="1" cellspacing="0" cellpadding="6" style="width: 100%; border-collapse: collapse; border: 0.75pt solid windowtext; mso-border-alt: solid windowtext .5pt;">
+      <tbody>
+        ${topicsRowsHtml}
+        ${practiceRowHtml}
+        ${notesRowHtml}
+      </tbody>
+    </table>
+
+    <p style="text-align: center; margin-top: 12pt; font-weight: bold; font-size: 12pt; letter-spacing: 1.5pt;">--- HẾT ---</p>
   </div>
 </body>
 </html>
