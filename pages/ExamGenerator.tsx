@@ -3,8 +3,10 @@ import {
     Upload, FileText, Settings, Play, Check, X, Printer, Download, RefreshCw,
     Layers, FileJson, Grid3X3, ChevronDown, AlertCircle, Sparkles,
     Wand2, ShieldCheck, CheckCircle2, AlertTriangle, FileSpreadsheet,
-    Shuffle, Copy, Loader2, FolderCheck, FileBox, Search, Database, Trash2, PlusCircle
+    Shuffle, Copy, Loader2, FolderCheck, FileBox, Search, Database, Trash2, PlusCircle, BookOpen
 } from 'lucide-react';
+import { ReviewGuideModal } from '../components/ReviewGuideModal';
+import { detectExamPeriodFromContext, ExamPeriodType } from '../services/reviewGuideService';
 import { ExerciseQuestion, ImportedMatrixData, ExamVariant, ExamReviewResult, SavedExamDossier, QuestionSubtype, getQuestionSubtype, getQuestionSubtypeLabel } from '../types';
 import {
     generateExamWordHtml,
@@ -232,6 +234,21 @@ const ExamGenerator: React.FC = () => {
 
     // UI States
     const [showExportModal, setShowExportModal] = useState<boolean>(false);
+    const [isReviewGuideOpen, setIsReviewGuideOpen] = useState<boolean>(false);
+    const [reviewGuideGrade, setReviewGuideGrade] = useState<'6' | '7' | '8' | '9'>('9');
+    const [reviewGuidePeriod, setReviewGuidePeriod] = useState<ExamPeriodType>('giua-khi-1');
+    const [reviewGuideMatrixName, setReviewGuideMatrixName] = useState<string>('');
+
+    const handleOpenReviewGuide = (targetMatrix?: ImportedMatrixData | null) => {
+        const mat = targetMatrix || importedMatrix;
+        const g = detectGradeFromContext(generatedTest, headerInfo, mat);
+        const validGrade = (['6', '7', '8', '9'].includes(g) ? g : '9') as '6' | '7' | '8' | '9';
+        const p = detectExamPeriodFromContext(headerInfo.tenKyThi, mat?.thongTinChung?.tenDe);
+        setReviewGuideGrade(validGrade);
+        setReviewGuidePeriod(p);
+        setReviewGuideMatrixName(mat?.thongTinChung?.tenDe || '');
+        setIsReviewGuideOpen(true);
+    };
     const [exportType, setExportType] = useState<'current' | 'all' | 'hskt_both' | 'hskt_exam' | 'hskt_grading' | 'key_matrix' | 'full_dossier' | 'azota_current' | 'azota_all'>('current');
     const [isSwapMenuOpen, setIsSwapMenuOpen] = useState<boolean>(false);
     const swapMenuRef = useRef<HTMLDivElement>(null);
@@ -1311,8 +1328,13 @@ const ExamGenerator: React.FC = () => {
      * So khớp chính xác bài học (ĐÚNG BÀI 100%)
      * Bảo đảm tuyệt đối không bị nhận nhầm ví dụ Bài 1 với Bài 10, Bài 11, Bài 2...
      */
-    const isLessonStrictMatch = (lessonA: string, lessonB: string, grade?: string): boolean => {
-        if (!lessonA || !lessonB) return false;
+    const isLessonStrictMatch = (lessonA: string, lessonB: string, grade?: string, depth = 0): boolean => {
+        if (!lessonA || !lessonB || depth > 1) return false;
+        if (lessonA.trim() === lessonB.trim()) return true;
+
+        const normA = normalizeLessonString(lessonA);
+        const normB = normalizeLessonString(lessonB);
+        if (normA && normB && normA === normB) return true;
 
         // 1. Nếu cả 2 đều có số bài học ("Bài 1", "Bài 2", "Bài 10", ...): BẮT BUỘC số bài phải giống nhau
         const numA = extractLessonNumber(lessonA);
@@ -1324,30 +1346,34 @@ const ExamGenerator: React.FC = () => {
         const effectiveG = grade ? (grade.match(/\d+/)?.[0] || grade).trim() : '8';
         const canA = resolveCanonicalLessonName(effectiveG, lessonA);
         const canB = resolveCanonicalLessonName(effectiveG, lessonB);
+        if (canA && canB && normalizeLessonString(canA) === normalizeLessonString(canB)) {
+            return true;
+        }
+
         const canNumA = extractLessonNumber(canA);
         const canNumB = extractLessonNumber(canB);
         if (canNumA && canNumB) {
             return canNumA.toLowerCase() === canNumB.toLowerCase();
         }
 
-        // 2. Nếu một bên là tên đơn vị kiến thức/chủ đề con trong ma trận (ví dụ: "Sơ lược về lịch sử phát triển máy tính")
-        const subLessonsA = getLessonsForSubTopic(effectiveG, lessonA);
-        const subLessonsB = getLessonsForSubTopic(effectiveG, lessonB);
-        if (subLessonsA.length > 0) {
-            if (subLessonsA.some(l => isLessonStrictMatch(l, lessonB, effectiveG))) return true;
-        }
-        if (subLessonsB.length > 0) {
-            if (subLessonsB.some(l => isLessonStrictMatch(lessonA, l, effectiveG))) return true;
+        // 2. So sánh sau khi loại bỏ tiền tố "Bài X:"
+        const cleanA = normA.replace(/^bài\s*\d+[a-z]?\s*[:\.]?\s*/i, '').trim();
+        const cleanB = normB.replace(/^bài\s*\d+[a-z]?\s*[:\.]?\s*/i, '').trim();
+        if (cleanA && cleanB && cleanA === cleanB) return true;
+        if (cleanA.length > 6 && cleanB.length > 6 && (cleanA.includes(cleanB) || cleanB.includes(cleanA))) {
+            return true;
         }
 
-        // 3. Chuẩn hóa tên bài
-        if (canA && canB && normalizeLessonString(canA) === normalizeLessonString(canB)) {
-            return true;
-        }
-        const normA = normalizeLessonString(lessonA);
-        const normB = normalizeLessonString(lessonB);
-        if (normA && normB && normA === normB) {
-            return true;
+        // 3. Nếu một bên là tên đơn vị kiến thức/chủ đề con trong ma trận (chỉ mở rộng ở cấp 0 để ngăn chặn đệ quy vô hạn)
+        if (depth === 0) {
+            const subLessonsA = getLessonsForSubTopic(effectiveG, lessonA).filter(l => l && normalizeLessonString(l) !== normA);
+            const subLessonsB = getLessonsForSubTopic(effectiveG, lessonB).filter(l => l && normalizeLessonString(l) !== normB);
+            if (subLessonsA.length > 0) {
+                if (subLessonsA.some(l => isLessonStrictMatch(l, lessonB, effectiveG, depth + 1))) return true;
+            }
+            if (subLessonsB.length > 0) {
+                if (subLessonsB.some(l => isLessonStrictMatch(lessonA, l, effectiveG, depth + 1))) return true;
+            }
         }
 
         return false;
@@ -3071,11 +3097,10 @@ const ExamGenerator: React.FC = () => {
                                             {savedLocalMatrices.map((m, idx) => {
                                                 const isSelected = importedMatrix?.thongTinChung?.tenDe === m.name;
                                                 return (
-                                                    <button
+                                                    <div
                                                         key={idx}
-                                                        type="button"
                                                         onClick={() => applyMatrixData(m.data)}
-                                                        className={`p-3 border rounded-xl text-left transition-all cursor-pointer ${
+                                                        className={`p-3 border rounded-xl text-left transition-all cursor-pointer flex flex-col justify-between ${
                                                             isSelected
                                                                 ? 'bg-blue-50 border-primary ring-2 ring-primary/20'
                                                                 : 'bg-white hover:bg-gray-50 border-gray-200 hover:border-primary/50'
@@ -3085,8 +3110,22 @@ const ExamGenerator: React.FC = () => {
                                                             <span className="truncate">{m.name}</span>
                                                             {isSelected && <CheckCircle2 size={15} className="text-primary shrink-0" />}
                                                         </div>
-                                                        <div className="text-[11px] text-gray-500 mt-0.5">{m.data.chiTiet.length} đơn vị kiến thức</div>
-                                                    </button>
+                                                        <div className="flex items-center justify-between mt-2.5 pt-1.5 border-t border-gray-100">
+                                                            <span className="text-[11px] text-gray-500">{m.data.chiTiet.length} đơn vị KT</span>
+                                                            <button
+                                                                type="button"
+                                                                onClick={(e) => {
+                                                                    e.stopPropagation();
+                                                                    applyMatrixData(m.data);
+                                                                    handleOpenReviewGuide(m.data);
+                                                                }}
+                                                                className="text-[11px] font-bold text-purple-700 hover:text-purple-900 flex items-center gap-1 cursor-pointer bg-purple-50 hover:bg-purple-100 px-2 py-0.5 rounded border border-purple-200 transition-colors"
+                                                                title="Xem và Xuất Hướng dẫn ôn tập cho ma trận này"
+                                                            >
+                                                                <BookOpen size={11} /> Ôn tập
+                                                            </button>
+                                                        </div>
+                                                    </div>
                                                 );
                                             })}
                                         </div>
@@ -3111,7 +3150,15 @@ const ExamGenerator: React.FC = () => {
                                             <h3 className="text-sm font-bold text-emerald-800 flex items-center gap-1.5">
                                                 <CheckCircle2 size={18} className="text-emerald-600" /> Đang chọn ma trận: {importedMatrix.thongTinChung.tenDe}
                                             </h3>
-                                            <div className="flex flex-wrap items-center gap-3">
+                                            <div className="flex flex-wrap items-center gap-2.5">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleOpenReviewGuide(importedMatrix)}
+                                                    className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white text-xs font-bold shadow-xs transition-all cursor-pointer"
+                                                    title="Xuất bản Hướng dẫn ôn tập A4, Word, Zalo cho Ma trận đang chọn"
+                                                >
+                                                    <BookOpen size={14} /> Xuất Hướng Dẫn Ôn Tập
+                                                </button>
                                                 {importedMatrix.thongTinChung.matrixFormat === 'new_4part' && (
                                                     <label className="flex items-center gap-2 px-3 py-1 rounded-lg bg-white border border-indigo-200 text-xs font-bold text-indigo-800 cursor-pointer select-none">
                                                         <input
@@ -3471,6 +3518,15 @@ const ExamGenerator: React.FC = () => {
                                         className="px-3.5 py-1.5 bg-primary hover:bg-primary-dark text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-2xs transition-all cursor-pointer"
                                     >
                                         <Printer size={14} /> Tùy Chọn Xuất Khác
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        onClick={() => handleOpenReviewGuide()}
+                                        className="px-3.5 py-1.5 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-2xs transition-all cursor-pointer"
+                                        title="Xuất Hướng dẫn ôn tập A4, Word, Zalo cho học sinh theo Ma trận đang chọn"
+                                    >
+                                        <BookOpen size={14} /> Hướng Dẫn Ôn Tập
                                     </button>
                                 </div>
                             </div>
@@ -4205,6 +4261,25 @@ const ExamGenerator: React.FC = () => {
                                         }}
                                     />
                                 </div>
+
+                                <div className="p-3.5 bg-gradient-to-r from-purple-50 to-indigo-50 border border-purple-200 rounded-xl flex items-center justify-between gap-3 mt-3">
+                                    <div>
+                                        <div className="text-xs font-bold text-purple-900 flex items-center gap-1.5">
+                                            <BookOpen size={15} className="text-purple-700" /> Xuất Hướng Dẫn Ôn Tập (A4, Word, Zalo)
+                                        </div>
+                                        <div className="text-[11px] text-purple-700 mt-0.5">Xuất đề cương ôn tập bám sát đúng Khối và Kì thi của ma trận này</div>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setShowExportModal(false);
+                                            handleOpenReviewGuide();
+                                        }}
+                                        className="px-3.5 py-1.5 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white rounded-lg text-xs font-bold shrink-0 shadow-xs transition-colors cursor-pointer"
+                                    >
+                                        Mở Ôn Tập
+                                    </button>
+                                </div>
                             </div>
                         </div>
 
@@ -4870,6 +4945,15 @@ const ExamGenerator: React.FC = () => {
                 onLoadIntoEditor={handleLoadUploadedExam}
                 onSaveToMainBank={handleSaveUploadedExamToMainBank}
                 onSaveToSimilarBank={handleSaveUploadedExamToSimilarBank}
+            />
+
+            {/* REVIEW GUIDE MODAL (HƯỚNG DẪN ÔN TẬP 6-7-8-9) */}
+            <ReviewGuideModal
+                isOpen={isReviewGuideOpen}
+                onClose={() => setIsReviewGuideOpen(false)}
+                initialGrade={reviewGuideGrade}
+                initialPeriod={reviewGuidePeriod}
+                matrixName={reviewGuideMatrixName}
             />
 
             {/* TOAST NOTIFICATION */}

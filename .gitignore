@@ -25,3 +25,7 @@ dist-ssr
 
 # Scratch scripts
 scratch/
+
+# Local textbook & workbook source PDFs (Local internal only)
+nguon_dethi/
+

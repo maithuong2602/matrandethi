@@ -1,0 +1,1373 @@
+/**
+ * Dịch vụ Quản lý & Xuất Hướng dẫn ôn tập (Đề cương ôn tập kiểm tra định kỳ)
+ * Thiết kế chuẩn xác 100% theo phong cách "Tinhoc9_OnTapGiuaHKI2627.pdf"
+ * Dành cho Khối 6, 7, 8, 9 môn Tin học THCS theo CT GDPT 2018 (SGK & SBT Kết nối tri thức)
+ */
+
+export interface ReviewLessonItem {
+  id: string;
+  lessonTitle: string; // VD: "- Bài 1: Thế giới kỹ thuật số" hoặc để trống nếu gộp với tiêu đề chủ đề
+  criteria: string[];  // VD: ["+ Nhận biết được sự có mặt của các thiết bị có gắn bộ xử lý thông tin ở khắp nơi và nêu được ví dụ minh họa. (Hoạt động 1 SGK/5)", ...]
+}
+
+export interface ReviewTopicItem {
+  id: string;
+  topicTitle: string;  // VD: "Chủ đề 1: MÁY TÍNH VÀ CỘNG ĐỒNG" hoặc "Chủ đề 6: Bài 17 - TIN HỌC VÀ THẾ GIỚI NGHỀ NGHIỆP"
+  lessons: ReviewLessonItem[];
+}
+
+export type ExamPeriodType = 'giua-khi-1' | 'cuoi-khi-1' | 'giua-khi-2' | 'cuoi-khi-2' | 'custom';
+
+export interface ReviewGuideData {
+  subDepartment: string; // "UBND PHƯỜNG HẢI CHÂU" hoặc "PHÒNG GD&ĐT QUẬN HẢI CHÂU"
+  schoolName: string;    // "TRƯỜNG THCS LÊ HỒNG PHONG"
+  examTitle: string;     // "HƯỚNG DẪN ÔN TẬP GIỮA KÌ I"
+  schoolYear: string;    // "Năm học: 2026-2027"
+  subject: string;       // "Môn: TIN HỌC 9"
+  grade: '6' | '7' | '8' | '9';
+  examPeriod: ExamPeriodType;
+  topics: ReviewTopicItem[];
+  notes: {
+    cungCoLessons: string;   // "1, 2, 3, 17"
+    luyenTapLessons: string; // "1, 2, 3, 17"
+    sbtNote: string;         // "Xem thêm bài tập trong Sách bài tập."
+    quizLink: string;        // "bom.so/gk1lop9"
+    extraNotes?: string[];
+  };
+}
+
+/**
+ * Dữ liệu mẫu chuẩn hóa 100% bám sát SGK & SBT Kết nối tri thức và phong cách Tinhoc9_OnTapGiuaHKI2627.pdf
+ */
+export const DEFAULT_REVIEW_GUIDES: Record<string, Record<ExamPeriodType, ReviewGuideData>> = {
+  // ==========================================
+  // KHỐI 9
+  // ==========================================
+  "9": {
+    "giua-khi-1": {
+      subDepartment: "UBND PHƯỜNG HẢI CHÂU",
+      schoolName: "TRƯỜNG THCS LÊ HỒNG PHONG",
+      examTitle: "HƯỚNG DẪN ÔN TẬP GIỮA KÌ I",
+      schoolYear: "Năm học: 2026-2027",
+      subject: "Môn: TIN HỌC 9",
+      grade: "9",
+      examPeriod: "giua-khi-1",
+      topics: [
+        {
+          id: "t9-g1-1",
+          topicTitle: "Chủ đề 1: MÁY TÍNH VÀ CỘNG ĐỒNG",
+          lessons: [
+            {
+              id: "l9-b1",
+              lessonTitle: "- Bài 1: Thế giới kỹ thuật số",
+              criteria: [
+                "+ Nhận biết được sự có mặt của các thiết bị có gắn bộ xử lý thông tin ở khắp nơi và nêu được ví dụ minh họa. (Hoạt động 1 SGK/5)",
+                "+ Hiểu được khả năng của máy tính và chỉ ra được một số ứng dụng thực tế của nó trong khoa học kỹ thuật và đời sống. (Hoạt động 2 SGK/6)",
+                "+ Giải thích được tác động của công nghệ thông tin lên giáo dục và xã hội thông qua các vấn đề cụ thể. (Hoạt động 2 SGK/7)"
+              ]
+            }
+          ]
+        },
+        {
+          id: "t9-g1-2",
+          topicTitle: "Chủ đề 2: TỔ CHỨC LƯU TRỮ, TÌM KIẾM VÀ TRAO ĐỔI THÔNG TIN",
+          lessons: [
+            {
+              id: "l9-b2",
+              lessonTitle: "- Bài 2: Thông tin trong giải quyết vấn đề",
+              criteria: [
+                "+ Giải thích được sự cần thiết phải quan tâm đến chất lượng thông tin khi tìm kiếm, tiếp nhận và trao đổi thông tin. Nêu được ví dụ minh hoạ. (Hoạt động 1 SGK/9)",
+                "+ Giải thích được tính mới, tính chính xác, tính đầy đủ, tính sử dụng được của thông tin. Nêu được ví dụ minh hoạ. (Mục 2 + Hoạt động 2 SGK/10)"
+              ]
+            },
+            {
+              id: "l9-b3",
+              lessonTitle: "- Bài 3: Thực hành: Đánh giá chất lượng thông tin",
+              criteria: [
+                "- Biết cách tìm kiếm được thông tin để giải quyết vấn đề",
+                "- Đánh giá được chất lượng thông tin trong giải quyết vấn đề"
+              ]
+            }
+          ]
+        },
+        {
+          id: "t9-g1-6",
+          topicTitle: "Chủ đề 6: Bài 17 - TIN HỌC VÀ THẾ GIỚI NGHỀ NGHIỆP",
+          lessons: [
+            {
+              id: "l9-b17",
+              lessonTitle: "",
+              criteria: [
+                "+ Trình bày được công việc đặc thù và sản phẩm chính của người làm tin học trong ít nhất ba nhóm nghề.",
+                "+ Nêu và giải thích được ý kiến cá nhân (thích hay không thích,…) về một nhóm nghề nào đó.",
+                "+ Nhận biết được đặc trưng cơ bản của nhóm nghề thuộc hướng Tin học ứng dụng và nhóm nghề thuộc hướng Khoa học máy tính.",
+                "+ Tìm hiểu được (thông qua Internet và những kênh thông tin khác) công việc ở một số doanh nghiệp, công ti có sử dụng nhân lực thuộc các nhóm ngành đã được giới thiệu.",
+                "+ Giải thích được cả nam và nữ đều có thể thích hợp với các ngành nghề trong lĩnh vực tin học."
+              ]
+            }
+          ]
+        }
+      ],
+      notes: {
+        cungCoLessons: "1, 2, 3, 17",
+        luyenTapLessons: "1, 2, 3, 17",
+        sbtNote: "Xem thêm bài tập trong Sách bài tập.",
+        quizLink: "bom.so/gk1lop9"
+      }
+    },
+    "cuoi-khi-1": {
+      subDepartment: "UBND PHƯỜNG HẢI CHÂU",
+      schoolName: "TRƯỜNG THCS LÊ HỒNG PHONG",
+      examTitle: "HƯỚNG DẪN ÔN TẬP CUỐI KÌ I",
+      schoolYear: "Năm học: 2026-2027",
+      subject: "Môn: TIN HỌC 9",
+      grade: "9",
+      examPeriod: "cuoi-khi-1",
+      topics: [
+        {
+          id: "t9-c1-1",
+          topicTitle: "Chủ đề 1 & 2: MÁY TÍNH VÀ CỘNG ĐỒNG • TỔ CHỨC LƯU TRỮ, TÌM KIẾM THÔNG TIN",
+          lessons: [
+            {
+              id: "l9-b1",
+              lessonTitle: "- Bài 1: Thế giới kỹ thuật số",
+              criteria: [
+                "+ Nhận biết vai trò, khả năng của thiết bị số và tác động của CNTT đối với đời sống, giáo dục."
+              ]
+            },
+            {
+              id: "l9-b2-3",
+              lessonTitle: "- Bài 2 & 3: Thông tin trong giải quyết vấn đề • Đánh giá chất lượng thông tin",
+              criteria: [
+                "+ Hiểu 4 tiêu chí đánh giá chất lượng thông tin (tính mới, chính xác, đầy đủ, sử dụng được).",
+                "+ Biết tìm kiếm và chọn lọc nguồn thông tin đáng tin cậy."
+              ]
+            }
+          ]
+        },
+        {
+          id: "t9-c1-3",
+          topicTitle: "Chủ đề 3: ĐẠO ĐỨC, PHÁP LUẬT VÀ VĂN HOÁ TRONG MÔI TRƯỜNG SỐ",
+          lessons: [
+            {
+              id: "l9-b4",
+              lessonTitle: "- Bài 4: Một số vấn đề pháp lí về sử dụng dịch vụ Internet",
+              criteria: [
+                "+ Nêu được một số hành vi vi phạm pháp luật phổ biến khi sử dụng Internet.",
+                "+ Trình bày được trách nhiệm của công dân khi tham gia không gian mạng và bảo vệ quyền sở hữu trí tuệ."
+              ]
+            }
+          ]
+        },
+        {
+          id: "t9-c1-4",
+          topicTitle: "Chủ đề 4: ỨNG DỤNG TIN HỌC (PHẦN MỀM MÔ PHỎNG & TRÌNH BÀY THÔNG TIN)",
+          lessons: [
+            {
+              id: "l9-b5-6",
+              lessonTitle: "- Bài 5 & 6: Tìm hiểu và khai thác phần mềm mô phỏng",
+              criteria: [
+                "+ Nhận biết khái niệm mô phỏng và lợi ích của phần mềm mô phỏng trong học tập, nghiên cứu.",
+                "+ Thao tác cơ bản, quan sát và rút ra kết luận từ thí nghiệm ảo mô phỏng."
+              ]
+            },
+            {
+              id: "l9-b7-8",
+              lessonTitle: "- Bài 7 & 8: Trình bày thông tin trong trao đổi và hợp tác",
+              criteria: [
+                "+ Biết cách sử dụng sơ đồ tư duy, bảng biểu, đồ thị để trực quan hóa thông tin.",
+                "+ Sử dụng công cụ trực quan để trình bày báo cáo nhóm hiệu quả."
+              ]
+            }
+          ]
+        },
+        {
+          id: "t9-c1-6",
+          topicTitle: "Chủ đề 6: Bài 17 - TIN HỌC VÀ THẾ GIỚI NGHỀ NGHIỆP",
+          lessons: [
+            {
+              id: "l9-b17",
+              lessonTitle: "",
+              criteria: [
+                "+ Đặc trưng cơ bản của nhóm nghề Tin học ứng dụng và Khoa học máy tính.",
+                "+ Nhận thức bình đẳng giới và cơ hội phát triển nghề nghiệp trong thời đại số."
+              ]
+            }
+          ]
+        }
+      ],
+      notes: {
+        cungCoLessons: "1, 2, 3, 4, 5, 6, 7, 8, 17",
+        luyenTapLessons: "1, 2, 3, 4, 5, 6, 7, 8, 17",
+        sbtNote: "Xem thêm bài tập trắc nghiệm và tự luận trong Sách bài tập Tin học 9.",
+        quizLink: "bom.so/ck1lop9"
+      }
+    },
+    "giua-khi-2": {
+      subDepartment: "UBND PHƯỜNG HẢI CHÂU",
+      schoolName: "TRƯỜNG THCS LÊ HỒNG PHONG",
+      examTitle: "HƯỚNG DẪN ÔN TẬP GIỮA KÌ II",
+      schoolYear: "Năm học: 2026-2027",
+      subject: "Môn: TIN HỌC 9",
+      grade: "9",
+      examPeriod: "giua-khi-2",
+      topics: [
+        {
+          id: "t9-g2-4a",
+          topicTitle: "Chủ đề 4a: BẢNG TÍNH ĐIỆN TỬ NÂNG CAO (HOẶC CHỦ ĐỀ 4b: PHẦN MỀM LÀM VIDEO)",
+          lessons: [
+            {
+              id: "l9-b9a-10a",
+              lessonTitle: "- Bài 9a & 10a: Công cụ xác thực dữ liệu • Hàm COUNTIF",
+              criteria: [
+                "+ Sử dụng công cụ Data Validation để thiết lập điều kiện nhập dữ liệu hợp lệ trong bảng tính.",
+                "+ Hiểu cú pháp và áp dụng hàm COUNTIF để đếm ô thỏa mãn điều kiện tiêu chí."
+              ]
+            },
+            {
+              id: "l9-b11a-12a",
+              lessonTitle: "- Bài 11a & 12a: Hàm SUMIF • Hàm điều kiện IF",
+              criteria: [
+                "+ Hiểu cú pháp và áp dụng hàm SUMIF để tính tổng các ô có điều kiện.",
+                "+ Vận dụng hàm IF lồng nhau và kết hợp hàm thống kê giải quyết bài toán thực tế quản lý số liệu."
+              ]
+            },
+            {
+              id: "l9-b13a",
+              lessonTitle: "- Bài 13a: Hoàn thiện bảng tính quản lí tài chính gia đình",
+              criteria: [
+                "+ Lập bảng tính theo dõi thu chi, định dạng chuyên nghiệp và áp dụng các hàm tính toán tự động."
+              ]
+            }
+          ]
+        }
+      ],
+      notes: {
+        cungCoLessons: "9a, 10a, 11a, 12a, 13a (hoặc nhánh 9b-13b)",
+        luyenTapLessons: "9a, 10a, 11a, 12a, 13a",
+        sbtNote: "Thực hành trên máy tính và làm lại bài tập trong Sách bài tập.",
+        quizLink: "bom.so/gk2lop9"
+      }
+    },
+    "cuoi-khi-2": {
+      subDepartment: "UBND PHƯỜNG HẢI CHÂU",
+      schoolName: "TRƯỜNG THCS LÊ HỒNG PHONG",
+      examTitle: "HƯỚNG DẪN ÔN TẬP CUỐI KÌ II",
+      schoolYear: "Năm học: 2026-2027",
+      subject: "Môn: TIN HỌC 9",
+      grade: "9",
+      examPeriod: "cuoi-khi-2",
+      topics: [
+        {
+          id: "t9-c2-4",
+          topicTitle: "Chủ đề 4: BẢNG TÍNH NÂNG CAO & PHẦN MỀM ỨNG DỤNG",
+          lessons: [
+            {
+              id: "l9-c2-calc",
+              lessonTitle: "- Các hàm COUNTIF, SUMIF, IF và hoàn thiện bảng tính",
+              criteria: [
+                "+ Vận dụng tổng hợp các hàm tính toán có điều kiện giải quyết bài toán quản lý tài chính và bảng lương."
+              ]
+            }
+          ]
+        },
+        {
+          id: "t9-c2-5",
+          topicTitle: "Chủ đề 5: GIẢI QUYẾT VẤN ĐỀ VỚI SỰ TRỢ GIÚP CỦA MÁY TÍNH",
+          lessons: [
+            {
+              id: "l9-b14",
+              lessonTitle: "- Bài 14: Giải quyết vấn đề",
+              criteria: [
+                "+ Nhận biết các bước giải quyết vấn đề có sự hỗ trợ của máy tính: chia bài toán lớn thành các bài toán con."
+              ]
+            },
+            {
+              id: "l9-b15",
+              lessonTitle: "- Bài 15 & 16: Bài toán tin học • Thực hành lập chương trình máy tính",
+              criteria: [
+                "+ Xác định được Input, Output và mô tả thuật toán giải quyết bài toán.",
+                "+ Viết và chạy thử chương trình máy tính (bằng ngôn ngữ Scratch hoặc Python) thực hiện đúng thuật toán."
+              ]
+            }
+          ]
+        }
+      ],
+      notes: {
+        cungCoLessons: "9a-13a, 14, 15, 16",
+        luyenTapLessons: "9a-13a, 14, 15, 16",
+        sbtNote: "Ôn tập kỹ các bài tập lập trình và hàm tính toán trong SBT.",
+        quizLink: "bom.so/ck2lop9"
+      }
+    },
+    "custom": {
+      subDepartment: "UBND PHƯỜNG HẢI CHÂU",
+      schoolName: "TRƯỜNG THCS LÊ HỒNG PHONG",
+      examTitle: "HƯỚNG DẪN ÔN TẬP MÔN TIN HỌC",
+      schoolYear: "Năm học: 2026-2027",
+      subject: "Môn: TIN HỌC 9",
+      grade: "9",
+      examPeriod: "custom",
+      topics: [],
+      notes: {
+        cungCoLessons: "1, 2, 3",
+        luyenTapLessons: "1, 2, 3",
+        sbtNote: "Xem thêm bài tập trong Sách bài tập.",
+        quizLink: "bom.so/ontaplop9"
+      }
+    }
+  },
+
+  // ==========================================
+  // KHỐI 8
+  // ==========================================
+  "8": {
+    "giua-khi-1": {
+      subDepartment: "UBND PHƯỜNG HẢI CHÂU",
+      schoolName: "TRƯỜNG THCS LÊ HỒNG PHONG",
+      examTitle: "HƯỚNG DẪN ÔN TẬP GIỮA KÌ I",
+      schoolYear: "Năm học: 2026-2027",
+      subject: "Môn: TIN HỌC 8",
+      grade: "8",
+      examPeriod: "giua-khi-1",
+      topics: [
+        {
+          id: "t8-g1-1",
+          topicTitle: "Chủ đề 1: MÁY TÍNH VÀ CỘNG ĐỒNG",
+          lessons: [
+            {
+              id: "l8-b1",
+              lessonTitle: "- Bài 1: Lược sử công cụ tính toán",
+              criteria: [
+                "+ Trình bày được sơ lược lịch sử phát triển máy tính qua các mốc thời gian lớn (bàn tính, máy cơ học Pascaline, Babbage, máy tính điện tử ENIAC, vi xử lý). (SGK/5)",
+                "+ Nêu được ví dụ cho thấy sự phát triển của máy tính mang lại thay đổi to lớn cho đời sống xã hội. (SGK/8)"
+              ]
+            }
+          ]
+        },
+        {
+          id: "t8-g1-2",
+          topicTitle: "Chủ đề 2: THÔNG TIN TRONG MÔI TRƯỜNG SỐ",
+          lessons: [
+            {
+              id: "l8-b2-3",
+              lessonTitle: "- Bài 2 & 3: Thông tin trong môi trường số • Khai thác thông tin số",
+              criteria: [
+                "+ Nhận biết đặc điểm cơ bản của thông tin trong môi trường số (tính đa dạng, dễ sao chép, lan truyền nhanh, khó xóa hoàn toàn). (SGK/10)",
+                "+ Biết tìm kiếm, đánh giá và khai thác thông tin số phục vụ học tập một cách an toàn và hiệu quả. (SGK/14)"
+              ]
+            }
+          ]
+        },
+        {
+          id: "t8-g1-3",
+          topicTitle: "Chủ đề 3: ĐẠO ĐỨC, PHÁP LUẬT VÀ VĂN HOÁ TRONG MÔI TRƯỜNG SỐ",
+          lessons: [
+            {
+              id: "l8-b4",
+              lessonTitle: "- Bài 4: Đạo đức và văn hoá trong sử dụng công nghệ kĩ thuật số",
+              criteria: [
+                "+ Nêu được các hành vi vi phạm đạo đức, bản quyền và văn hóa ứng xử trên mạng. (SGK/18)",
+                "+ Thể hiện tinh thần tôn trọng bản quyền phần mềm, hình ảnh và bảo mật thông tin cá nhân. (SGK/20)"
+              ]
+            }
+          ]
+        },
+        {
+          id: "t8-g1-4",
+          topicTitle: "Chủ đề 4: ỨNG DỤNG TIN HỌC (BẢNG TÍNH ĐIỆN TỬ)",
+          lessons: [
+            {
+              id: "l8-b5-6",
+              lessonTitle: "- Bài 5 & 6: Bảng tính giải quyết bài toán thực tế • Sắp xếp và lọc dữ liệu",
+              criteria: [
+                "+ Vận dụng các hàm tính toán cơ bản (SUM, AVERAGE, MAX, MIN, COUNT) để lập bảng tính dự toán chi phí. (SGK/21)",
+                "+ Thực hiện thành thạo thao tác sắp xếp dữ liệu tăng/giảm dần và sử dụng công cụ lọc (Filter) theo tiêu chí. (SGK/27)"
+              ]
+            }
+          ]
+        }
+      ],
+      notes: {
+        cungCoLessons: "1, 2, 3, 4, 5, 6",
+        luyenTapLessons: "1, 2, 3, 4, 5, 6",
+        sbtNote: "Xem thêm bài tập trong Sách bài tập Tin học 8.",
+        quizLink: "bom.so/gk1lop8"
+      }
+    },
+    "cuoi-khi-1": {
+      subDepartment: "UBND PHƯỜNG HẢI CHÂU",
+      schoolName: "TRƯỜNG THCS LÊ HỒNG PHONG",
+      examTitle: "HƯỚNG DẪN ÔN TẬP CUỐI KÌ I",
+      schoolYear: "Năm học: 2026-2027",
+      subject: "Môn: TIN HỌC 8",
+      grade: "8",
+      examPeriod: "cuoi-khi-1",
+      topics: [
+        {
+          id: "t8-c1-1",
+          topicTitle: "Chủ đề 1 & 2: LỊCH SỬ MÁY TÍNH • THÔNG TIN TRONG MÔI TRƯỜNG SỐ",
+          lessons: [
+            {
+              id: "l8-c1-b1",
+              lessonTitle: "- Bài 1, 2, 3, 4: Tổng ôn kiến thức trọng tâm HKI",
+              criteria: [
+                "+ Lịch sử phát triển công cụ tính toán và đặc điểm thông tin số.",
+                "+ Đạo đức, pháp luật, văn hóa và bảo vệ bản quyền trong môi trường số."
+              ]
+            }
+          ]
+        },
+        {
+          id: "t8-c1-4",
+          topicTitle: "Chủ đề 4: ỨNG DỤNG TIN HỌC (TRỰC QUAN HÓA & TRÌNH CHIẾU/CHỈNH SỬA ẢNH)",
+          lessons: [
+            {
+              id: "l8-b7",
+              lessonTitle: "- Bài 7: Trực quan hoá dữ liệu",
+              criteria: [
+                "+ Biết lựa chọn loại biểu đồ phù hợp (biểu đồ cột, hình tròn, đường gấp khúc) để biểu diễn dữ liệu bảng tính.",
+                "+ Thao tác tạo và định dạng biểu đồ chuyên nghiệp."
+              ]
+            },
+            {
+              id: "l8-b8-11",
+              lessonTitle: "- Bài 8a-11a (Soạn thảo văn bản & Trình chiếu) hoặc Bài 8b-11b (Phần mềm chỉnh sửa ảnh)",
+              criteria: [
+                "+ Thiết lập định dạng trang chiếu nâng cao, sử dụng bản mẫu (Slide Master) hoặc cắt ghép xử lý ảnh số cơ bản."
+              ]
+            }
+          ]
+        }
+      ],
+      notes: {
+        cungCoLessons: "1, 2, 4, 5, 6, 7, 8a-11a",
+        luyenTapLessons: "1, 2, 4, 5, 6, 7, 8a-11a",
+        sbtNote: "Xem thêm bài tập trong Sách bài tập Tin học 8.",
+        quizLink: "bom.so/ck1lop8"
+      }
+    },
+    "giua-khi-2": {
+      subDepartment: "UBND PHƯỜNG HẢI CHÂU",
+      schoolName: "TRƯỜNG THCS LÊ HỒNG PHONG",
+      examTitle: "HƯỚNG DẪN ÔN TẬP GIỮA KÌ II",
+      schoolYear: "Năm học: 2026-2027",
+      subject: "Môn: TIN HỌC 8",
+      grade: "8",
+      examPeriod: "giua-khi-2",
+      topics: [
+        {
+          id: "t8-g2-5",
+          topicTitle: "Chủ đề 5: GIẢI QUYẾT VẤN ĐỀ VỚI SỰ TRỢ GIÚP CỦA MÁY TÍNH (THUẬT TOÁN & LẬP TRÌNH)",
+          lessons: [
+            {
+              id: "l8-b12",
+              lessonTitle: "- Bài 12: Từ thuật toán đến chương trình",
+              criteria: [
+                "+ Nêu được mối quan hệ giữa thuật toán và chương trình máy tính.",
+                "+ Mô tả được thuật toán bằng ngôn ngữ tự nhiên và sơ đồ khối."
+              ]
+            },
+            {
+              id: "l8-b13",
+              lessonTitle: "- Bài 13: Biểu diễn dữ liệu",
+              criteria: [
+                "+ Hiểu được biến, hằng, kiểu dữ liệu (số nguyên, số thực, xâu kí tự, logic) trong chương trình.",
+                "+ Biết khai báo biến và gán giá trị cho biến."
+              ]
+            },
+            {
+              id: "l8-b14",
+              lessonTitle: "- Bài 14: Cấu trúc điều khiển",
+              criteria: [
+                "+ Hiểu và vận dụng thành thạo cấu trúc tuần tự, cấu trúc rẽ nhánh (Nếu... thì...) và cấu trúc lặp (Lặp với số lần biết trước/chưa biết trước).",
+                "+ Viết được khối lệnh Scratch (hoặc Python) mô phỏng cấu trúc rẽ nhánh và vòng lặp."
+              ]
+            }
+          ]
+        }
+      ],
+      notes: {
+        cungCoLessons: "12, 13, 14",
+        luyenTapLessons: "12, 13, 14",
+        sbtNote: "Thực hành các bài tập lập trình trên máy và xem lại SBT Tin học 8.",
+        quizLink: "bom.so/gk2lop8"
+      }
+    },
+    "cuoi-khi-2": {
+      subDepartment: "UBND PHƯỜNG HẢI CHÂU",
+      schoolName: "TRƯỜNG THCS LÊ HỒNG PHONG",
+      examTitle: "HƯỚNG DẪN ÔN TẬP CUỐI KÌ II",
+      schoolYear: "Năm học: 2026-2027",
+      subject: "Môn: TIN HỌC 8",
+      grade: "8",
+      examPeriod: "cuoi-khi-2",
+      topics: [
+        {
+          id: "t8-c2-5",
+          topicTitle: "Chủ đề 5: THUẬT TOÁN, CẤU TRÚC ĐIỀU KHIỂN VÀ GỠ LỖI CHƯƠNG TRÌNH",
+          lessons: [
+            {
+              id: "l8-c2-b14-15",
+              lessonTitle: "- Bài 14 & 15: Cấu trúc điều khiển • Gỡ lỗi chương trình",
+              criteria: [
+                "+ Phân biệt được lỗi cú pháp (Syntax error) và lỗi logic (Logical error) trong chương trình.",
+                "+ Sử dụng bộ test dữ liệu để phát hiện và gỡ lỗi chương trình máy tính."
+              ]
+            }
+          ]
+        },
+        {
+          id: "t8-c2-6",
+          topicTitle: "Chủ đề 6: Bài 16 - TIN HỌC VỚI NGHỀ NGHIỆP",
+          lessons: [
+            {
+              id: "l8-b16",
+              lessonTitle: "",
+              criteria: [
+                "+ Nêu được vai trò của ứng dụng tin học trong các ngành nghề hiện đại.",
+                "+ Trình bày được một số nghề nghiệp liên quan đến tin học và kỹ năng công nghệ cần trang bị."
+              ]
+            }
+          ]
+        }
+      ],
+      notes: {
+        cungCoLessons: "12, 13, 14, 15, 16",
+        luyenTapLessons: "12, 13, 14, 15, 16",
+        sbtNote: "Xem thêm bài tập trong Sách bài tập Tin học 8.",
+        quizLink: "bom.so/ck2lop8"
+      }
+    },
+    "custom": {
+      subDepartment: "UBND PHƯỜNG HẢI CHÂU",
+      schoolName: "TRƯỜNG THCS LÊ HỒNG PHONG",
+      examTitle: "HƯỚNG DẪN ÔN TẬP MÔN TIN HỌC",
+      schoolYear: "Năm học: 2026-2027",
+      subject: "Môn: TIN HỌC 8",
+      grade: "8",
+      examPeriod: "custom",
+      topics: [],
+      notes: {
+        cungCoLessons: "1, 2, 5",
+        luyenTapLessons: "1, 2, 5",
+        sbtNote: "Xem thêm bài tập trong Sách bài tập.",
+        quizLink: "bom.so/ontaplop8"
+      }
+    }
+  },
+
+  // ==========================================
+  // KHỐI 7
+  // ==========================================
+  "7": {
+    "giua-khi-1": {
+      subDepartment: "UBND PHƯỜNG HẢI CHÂU",
+      schoolName: "TRƯỜNG THCS LÊ HỒNG PHONG",
+      examTitle: "HƯỚNG DẪN ÔN TẬP GIỮA KÌ I",
+      schoolYear: "Năm học: 2026-2027",
+      subject: "Môn: TIN HỌC 7",
+      grade: "7",
+      examPeriod: "giua-khi-1",
+      topics: [
+        {
+          id: "t7-g1-1",
+          topicTitle: "Chủ đề 1: MÁY TÍNH VÀ CỘNG ĐỒNG",
+          lessons: [
+            {
+              id: "l7-b1",
+              lessonTitle: "- Bài 1: Thiết bị vào – ra",
+              criteria: [
+                "+ Nhận biết và phân loại được các thiết bị vào (bàn phím, chuột, máy quét, microphone) và thiết bị ra (màn hình, máy in, loa). (SGK/3)",
+                "+ Nêu được chức năng cơ bản của thiết bị vào – ra trong thu thập, xử lý và hiển thị thông tin. (SGK/5)"
+              ]
+            },
+            {
+              id: "l7-b2",
+              lessonTitle: "- Bài 2: Phần mềm máy tính",
+              criteria: [
+                "+ Phân biệt được phần mềm hệ thống (hệ điều hành Windows, Android, Linux) và phần mềm ứng dụng (Word, Paint, trình duyệt web). (SGK/7)",
+                "+ Nhận biết được phần mở rộng của tệp tin (.docx, .pdf, .jpg, .xlsx) để xác định kiểu tệp. (SGK/8)"
+              ]
+            },
+            {
+              id: "l7-b3",
+              lessonTitle: "- Bài 3: Quản lí dữ liệu trong máy tính",
+              criteria: [
+                "+ Hiểu tệp tin và thư mục, biết cách tạo cây thư mục khoa học để quản lý tệp trên máy tính.",
+                "+ Nêu được các biện pháp bảo vệ dữ liệu cá nhân (đặt mật khẩu mạnh, sao lưu định kỳ, quét virus). (SGK/10)"
+              ]
+            }
+          ]
+        },
+        {
+          id: "t7-g1-2",
+          topicTitle: "Chủ đề 2: MẠNG XÃ HỘI VÀ KÊNH TRAO ĐỔI THÔNG TIN",
+          lessons: [
+            {
+              id: "l7-b4-5",
+              lessonTitle: "- Bài 4 & 5: Mạng xã hội • Ứng xử trên mạng",
+              criteria: [
+                "+ Nhận biết một số mạng xã hội thông dụng và chức năng kết nối, chia sẻ thông tin. (SGK/12)",
+                "+ Thực hiện giao tiếp trực tuyến lịch sự, đúng quy tắc văn hóa, bảo vệ thông tin riêng tư và biết phòng tránh nguy cơ nghiện Internet. (SGK/15)"
+              ]
+            }
+          ]
+        }
+      ],
+      notes: {
+        cungCoLessons: "1, 2, 3, 4, 5",
+        luyenTapLessons: "1, 2, 3, 4, 5",
+        sbtNote: "Xem thêm bài tập trong Sách bài tập Tin học 7.",
+        quizLink: "bom.so/gk1lop7"
+      }
+    },
+    "cuoi-khi-1": {
+      subDepartment: "UBND PHƯỜNG HẢI CHÂU",
+      schoolName: "TRƯỜNG THCS LÊ HỒNG PHONG",
+      examTitle: "HƯỚNG DẪN ÔN TẬP CUỐI KÌ I",
+      schoolYear: "Năm học: 2026-2027",
+      subject: "Môn: TIN HỌC 7",
+      grade: "7",
+      examPeriod: "cuoi-khi-1",
+      topics: [
+        {
+          id: "t7-c1-1",
+          topicTitle: "Chủ đề 1 & 2: MÁY TÍNH VÀ CỘNG ĐỒNG • MẠNG XÃ HỘI",
+          lessons: [
+            {
+              id: "l7-c1-b1-5",
+              lessonTitle: "- Bài 1 đến Bài 5: Tổng ôn thiết bị, hệ điều hành và văn hóa mạng",
+              criteria: [
+                "+ Thiết bị vào - ra, phân biệt phần mềm, quản lí dữ liệu và an toàn trên mạng xã hội."
+              ]
+            }
+          ]
+        },
+        {
+          id: "t7-c1-4",
+          topicTitle: "Chủ đề 4: ỨNG DỤNG TIN HỌC (LÀM QUEN PHẦN MỀM BẢNG TÍNH)",
+          lessons: [
+            {
+              id: "l7-b6-7",
+              lessonTitle: "- Bài 6 & 7: Phần mềm bảng tính • Tính toán tự động",
+              criteria: [
+                "+ Nhận biết giao diện bảng tính (hàng, cột, ô, địa chỉ ô, thanh công thức).",
+                "+ Biết nhập công thức bắt đầu bằng dấu bằng (=) và sử dụng địa chỉ ô để tính toán tự động."
+              ]
+            },
+            {
+              id: "l7-b8",
+              lessonTitle: "- Bài 8: Công cụ hỗ trợ tính toán",
+              criteria: [
+                "+ Sử dụng thành thạo các hàm tính toán cơ bản: SUM, AVERAGE, MAX, MIN, COUNT."
+              ]
+            }
+          ]
+        }
+      ],
+      notes: {
+        cungCoLessons: "1, 2, 3, 4, 6, 7, 8",
+        luyenTapLessons: "1, 2, 3, 4, 6, 7, 8",
+        sbtNote: "Xem thêm bài tập trong Sách bài tập Tin học 7.",
+        quizLink: "bom.so/ck1lop7"
+      }
+    },
+    "giua-khi-2": {
+      subDepartment: "UBND PHƯỜNG HẢI CHÂU",
+      schoolName: "TRƯỜNG THCS LÊ HỒNG PHONG",
+      examTitle: "HƯỚNG DẪN ÔN TẬP GIỮA KÌ II",
+      schoolYear: "Năm học: 2026-2027",
+      subject: "Môn: TIN HỌC 7",
+      grade: "7",
+      examPeriod: "giua-khi-2",
+      topics: [
+        {
+          id: "t7-g2-4",
+          topicTitle: "Chủ đề 4: ỨNG DỤNG TIN HỌC (HOÀN THIỆN BẢNG TÍNH & BÀI TRÌNH CHIẾU)",
+          lessons: [
+            {
+              id: "l7-b9-10",
+              lessonTitle: "- Bài 9 & 10: Trình bày và hoàn thiện bảng tính",
+              criteria: [
+                "+ Định dạng dữ liệu (số, ngày tháng, phần trăm), kẻ viền ô, căn lề và tô màu trang tính chuyên nghiệp.",
+                "+ Thiết lập thông số trang in và in ấn bảng tính đẹp mắt."
+              ]
+            },
+            {
+              id: "l7-b11-13",
+              lessonTitle: "- Bài 11, 12, 13: Tạo bài trình chiếu • Định dạng đối tượng và hoàn thiện",
+              criteria: [
+                "+ Sử dụng cấu trúc phân cấp, tạo slide mới và chèn đối tượng (hình ảnh, video, biểu bảng).",
+                "+ Thiết lập hiệu ứng chuyển trang (Transitions) và hiệu ứng động (Animations) hợp lý, trang nhã."
+              ]
+            }
+          ]
+        }
+      ],
+      notes: {
+        cungCoLessons: "9, 10, 11, 12, 13",
+        luyenTapLessons: "9, 10, 11, 12, 13",
+        sbtNote: "Thực hành trên máy tính và làm lại bài tập trong SBT Tin học 7.",
+        quizLink: "bom.so/gk2lop7"
+      }
+    },
+    "cuoi-khi-2": {
+      subDepartment: "UBND PHƯỜNG HẢI CHÂU",
+      schoolName: "TRƯỜNG THCS LÊ HỒNG PHONG",
+      examTitle: "HƯỚNG DẪN ÔN TẬP CUỐI KÌ II",
+      schoolYear: "Năm học: 2026-2027",
+      subject: "Môn: TIN HỌC 7",
+      grade: "7",
+      examPeriod: "cuoi-khi-2",
+      topics: [
+        {
+          id: "t7-c2-4",
+          topicTitle: "Chủ đề 4: TỔNG ÔN BẢNG TÍNH & BÀI TRÌNH CHIẾU",
+          lessons: [
+            {
+              id: "l7-c2-app",
+              lessonTitle: "- Các hàm tính toán, định dạng bảng tính và thiết kế bài trình chiếu",
+              criteria: [
+                "+ Tổng hợp kiến thức ứng dụng bảng tính và bài thuyết trình."
+              ]
+            }
+          ]
+        },
+        {
+          id: "t7-c2-5",
+          topicTitle: "Chủ đề 5: GIẢI QUYẾT VẤN ĐỀ VỚI SỰ TRỢ GIÚP CỦA MÁY TÍNH (THUẬT TOÁN)",
+          lessons: [
+            {
+              id: "l7-b14",
+              lessonTitle: "- Bài 14: Thuật toán tìm kiếm tuần tự",
+              criteria: [
+                "+ Mô tả được thuật toán tìm kiếm tuần tự qua từng bước duyệt danh sách.",
+                "+ Xác định được kết quả tìm kiếm và số bước thực hiện."
+              ]
+            },
+            {
+              id: "l7-b15",
+              lessonTitle: "- Bài 15: Thuật toán tìm kiếm nhị phân",
+              criteria: [
+                "+ Hiểu điều kiện áp dụng thuật toán tìm kiếm nhị phân (danh sách đã được sắp xếp).",
+                "+ Mô tả các bước chia đôi phạm vi tìm kiếm để tìm phần tử mục tiêu."
+              ]
+            },
+            {
+              id: "l7-b16",
+              lessonTitle: "- Bài 16: Thuật toán sắp xếp",
+              criteria: [
+                "+ Trình bày được thuật toán sắp xếp nổi bọt (Bubble Sort) và thuật toán sắp xếp chọn (Selection Sort).",
+                "+ Mô phỏng được từng bước sắp xếp một dãy số tăng/giảm dần."
+              ]
+            }
+          ]
+        }
+      ],
+      notes: {
+        cungCoLessons: "9, 10, 11, 14, 15, 16",
+        luyenTapLessons: "9, 10, 11, 14, 15, 16",
+        sbtNote: "Xem thêm bài tập trong Sách bài tập Tin học 7.",
+        quizLink: "bom.so/ck2lop7"
+      }
+    },
+    "custom": {
+      subDepartment: "UBND PHƯỜNG HẢI CHÂU",
+      schoolName: "TRƯỜNG THCS LÊ HỒNG PHONG",
+      examTitle: "HƯỚNG DẪN ÔN TẬP MÔN TIN HỌC",
+      schoolYear: "Năm học: 2026-2027",
+      subject: "Môn: TIN HỌC 7",
+      grade: "7",
+      examPeriod: "custom",
+      topics: [],
+      notes: {
+        cungCoLessons: "1, 2, 6, 7",
+        luyenTapLessons: "1, 2, 6, 7",
+        sbtNote: "Xem thêm bài tập trong Sách bài tập.",
+        quizLink: "bom.so/ontaplop7"
+      }
+    }
+  },
+
+  // ==========================================
+  // KHỐI 6
+  // ==========================================
+  "6": {
+    "giua-khi-1": {
+      subDepartment: "UBND PHƯỜNG HẢI CHÂU",
+      schoolName: "TRƯỜNG THCS LÊ HỒNG PHONG",
+      examTitle: "HƯỚNG DẪN ÔN TẬP GIỮA KÌ I",
+      schoolYear: "Năm học: 2026-2027",
+      subject: "Môn: TIN HỌC 6",
+      grade: "6",
+      examPeriod: "giua-khi-1",
+      topics: [
+        {
+          id: "t6-g1-1",
+          topicTitle: "Chủ đề 1: MÁY TÍNH VÀ CỘNG ĐỒNG",
+          lessons: [
+            {
+              id: "l6-b1",
+              lessonTitle: "- Bài 1: Thông tin và dữ liệu",
+              criteria: [
+                "+ Phân biệt được thông tin với vật mang tin. Nêu ví dụ minh họa. (SGK/5)",
+                "+ Nhận biết được sự khác nhau giữa thông tin và dữ liệu, mối quan hệ giữa thông tin và hành động ra quyết định. (SGK/6)"
+              ]
+            },
+            {
+              id: "l6-b2",
+              lessonTitle: "- Bài 2: Xử lí thông tin",
+              criteria: [
+                "+ Nêu được 4 bước cơ bản trong quy trình xử lí thông tin: Thu nhận -> Lưu trữ -> Xử lí -> Truyền đạt. (SGK/8)",
+                "+ Giải thích được máy tính là công cụ hiệu quả trong xử lí thông tin. (SGK/10)"
+              ]
+            },
+            {
+              id: "l6-b3",
+              lessonTitle: "- Bài 3: Thông tin trong máy tính",
+              criteria: [
+                "+ Biết bit là đơn vị nhỏ nhất trong lưu trữ thông tin (biểu diễn bằng 0 và 1). (SGK/12)",
+                "+ Nêu được các đơn vị đo dung lượng thông tin cơ bản: Byte, KB, MB, GB, TB và quy đổi gần đúng giữa các đơn vị. (SGK/14)"
+              ]
+            }
+          ]
+        },
+        {
+          id: "t6-g1-2",
+          topicTitle: "Chủ đề 2: MẠNG MÁY TÍNH VÀ INTERNET",
+          lessons: [
+            {
+              id: "l6-b4-5",
+              lessonTitle: "- Bài 4 & 5: Mạng máy tính • Internet",
+              criteria: [
+                "+ Nêu được khái niệm mạng máy tính, lợi ích và các thành phần chính (thiết bị đầu cuối, thiết bị kết nối, phần mềm mạng). (SGK/16)",
+                "+ Nhận biết được Internet là mạng toàn cầu, các lợi ích nổi bật của Internet đối với học tập và đời sống. (SGK/20)"
+              ]
+            }
+          ]
+        }
+      ],
+      notes: {
+        cungCoLessons: "1, 2, 3, 4, 5",
+        luyenTapLessons: "1, 2, 3, 4, 5",
+        sbtNote: "Xem thêm bài tập trong Sách bài tập Tin học 6.",
+        quizLink: "bom.so/gk1lop6"
+      }
+    },
+    "cuoi-khi-1": {
+      subDepartment: "UBND PHƯỜNG HẢI CHÂU",
+      schoolName: "TRƯỜNG THCS LÊ HỒNG PHONG",
+      examTitle: "HƯỚNG DẪN ÔN TẬP CUỐI KÌ I",
+      schoolYear: "Năm học: 2026-2027",
+      subject: "Môn: TIN HỌC 6",
+      grade: "6",
+      examPeriod: "cuoi-khi-1",
+      topics: [
+        {
+          id: "t6-c1-1",
+          topicTitle: "Chủ đề 1 & 2: THÔNG TIN, DỮ LIỆU • MẠNG MÁY TÍNH",
+          lessons: [
+            {
+              id: "l6-c1-b1-5",
+              lessonTitle: "- Bài 1 đến Bài 5: Trọng tâm lý thuyết cơ bản",
+              criteria: [
+                "+ Phân biệt thông tin, dữ liệu, các bước xử lý thông tin, bit và mạng máy tính."
+              ]
+            }
+          ]
+        },
+        {
+          id: "t6-c1-3",
+          topicTitle: "Chủ đề 3: TỔ CHỨC LƯU TRỮ, TÌM KIẾM VÀ TRAO ĐỔI THÔNG TIN",
+          lessons: [
+            {
+              id: "l6-b6-7",
+              lessonTitle: "- Bài 6 & 7: Mạng thông tin toàn cầu • Tìm kiếm thông tin trên Internet",
+              criteria: [
+                "+ Phân biệt được Internet và mạng thông tin toàn cầu (World Wide Web), trang web, website, địa chỉ URL.",
+                "+ Sử dụng công cụ tìm kiếm (Google) với từ khóa chính xác để tìm kiếm thông tin nhanh chóng."
+              ]
+            },
+            {
+              id: "l6-b8",
+              lessonTitle: "- Bài 8: Thư điện tử (Email)",
+              criteria: [
+                "+ Nêu được ưu điểm của thư điện tử, cấu trúc một địa chỉ email (tên_người_dùng@tên_máy_chủ).",
+                "+ Biết các thao tác tạo tài khoản, soạn thư, đính kèm tệp và gửi thư điện tử."
+              ]
+            }
+          ]
+        },
+        {
+          id: "t6-c1-4",
+          topicTitle: "Chủ đề 4: Bài 9 - AN TOÀN THÔNG TIN TRÊN INTERNET",
+          lessons: [
+            {
+              id: "l6-b9",
+              lessonTitle: "",
+              criteria: [
+                "+ Nhận biết được một số nguy cơ khi tham gia Internet (lừa đảo, thông tin giả mạo, virus, lộ mật khẩu).",
+                "+ Nêu được các quy tắc bảo vệ thông tin cá nhân và cách phòng tránh rủi ro trên không gian mạng."
+              ]
+            }
+          ]
+        }
+      ],
+      notes: {
+        cungCoLessons: "1, 2, 4, 6, 7, 8, 9",
+        luyenTapLessons: "1, 2, 4, 6, 7, 8, 9",
+        sbtNote: "Xem thêm bài tập trong Sách bài tập Tin học 6.",
+        quizLink: "bom.so/ck1lop6"
+      }
+    },
+    "giua-khi-2": {
+      subDepartment: "UBND PHƯỜNG HẢI CHÂU",
+      schoolName: "TRƯỜNG THCS LÊ HỒNG PHONG",
+      examTitle: "HƯỚNG DẪN ÔN TẬP GIỮA KÌ II",
+      schoolYear: "Năm học: 2026-2027",
+      subject: "Môn: TIN HỌC 6",
+      grade: "6",
+      examPeriod: "giua-khi-2",
+      topics: [
+        {
+          id: "t6-g2-4",
+          topicTitle: "Chủ đề 4: ỨNG DỤNG TIN HỌC (SƠ ĐỒ TƯ DUY & SOẠN THẢO VĂN BẢN)",
+          lessons: [
+            {
+              id: "l6-b10",
+              lessonTitle: "- Bài 10: Sơ đồ tư duy",
+              criteria: [
+                "+ Nêu được khái niệm và lợi ích của sơ đồ tư duy trong học tập, ghi chép và ghi nhớ.",
+                "+ Sử dụng phần mềm để vẽ và hoàn thiện sơ đồ tư duy theo chủ đề."
+              ]
+            },
+            {
+              id: "l6-b11-13",
+              lessonTitle: "- Bài 11, 12, 13: Định dạng văn bản • Trình bày bảng • Tìm kiếm và thay thế",
+              criteria: [
+                "+ Định dạng kí tự (font, size, color, style) và định dạng đoạn văn (căn lề, giãn dòng, thụt lề).",
+                "+ Chèn và định dạng bảng biểu, thao tác thêm/xóa hàng cột, gộp ô.",
+                "+ Sử dụng thành thạo công cụ Tìm kiếm (Find) và Thay thế (Replace) trong phần mềm soạn thảo."
+              ]
+            }
+          ]
+        }
+      ],
+      notes: {
+        cungCoLessons: "10, 11, 12, 13",
+        luyenTapLessons: "10, 11, 12, 13",
+        sbtNote: "Thực hành trên máy tính và làm lại bài tập trong SBT Tin học 6.",
+        quizLink: "bom.so/gk2lop6"
+      }
+    },
+    "cuoi-khi-2": {
+      subDepartment: "UBND PHƯỜNG HẢI CHÂU",
+      schoolName: "TRƯỜNG THCS LÊ HỒNG PHONG",
+      examTitle: "HƯỚNG DẪN ÔN TẬP CUỐI KÌ II",
+      schoolYear: "Năm học: 2026-2027",
+      subject: "Môn: TIN HỌC 6",
+      grade: "6",
+      examPeriod: "cuoi-khi-2",
+      topics: [
+        {
+          id: "t6-c2-4",
+          topicTitle: "Chủ đề 4: TỔNG ÔN SOẠN THẢO VĂN BẢN & SỔ LƯU NIỆM",
+          lessons: [
+            {
+              id: "l6-b14",
+              lessonTitle: "- Bài 14: Thực hành tổng hợp: Hoàn thiện sổ lưu niệm",
+              criteria: [
+                "+ Vận dụng tổng hợp các kỹ năng soạn thảo, chèn hình ảnh, bảng biểu để hoàn thiện văn bản."
+              ]
+            }
+          ]
+        },
+        {
+          id: "t6-c2-5",
+          topicTitle: "Chủ đề 5: GIẢI QUYẾT VẤN ĐỀ VỚI SỰ TRỢ GIÚP CỦA MÁY TÍNH (THUẬT TOÁN)",
+          lessons: [
+            {
+              id: "l6-b15",
+              lessonTitle: "- Bài 15: Thuật toán",
+              criteria: [
+                "+ Nêu được khái niệm thuật toán: dãy các chỉ dẫn rõ ràng nhằm giải quyết một nhiệm vụ xác định.",
+                "+ Mô tả thuật toán bằng hai cách: Liệt kê các bước hoặc Vẽ sơ đồ khối."
+              ]
+            },
+            {
+              id: "l6-b16-17",
+              lessonTitle: "- Bài 16 & 17: Các cấu trúc điều khiển • Chương trình máy tính",
+              criteria: [
+                "+ Nhận biết và vẽ sơ đồ khối cho 3 cấu trúc cơ bản: cấu trúc tuần tự, cấu trúc rẽ nhánh, cấu trúc lặp.",
+                "+ Hiểu chương trình là bản mô tả thuật toán để máy tính hiểu và thực thi được."
+              ]
+            }
+          ]
+        }
+      ],
+      notes: {
+        cungCoLessons: "10, 11, 12, 15, 16, 17",
+        luyenTapLessons: "10, 11, 12, 15, 16, 17",
+        sbtNote: "Xem thêm bài tập trong Sách bài tập Tin học 6.",
+        quizLink: "bom.so/ck2lop6"
+      }
+    },
+    "custom": {
+      subDepartment: "UBND PHƯỜNG HẢI CHÂU",
+      schoolName: "TRƯỜNG THCS LÊ HỒNG PHONG",
+      examTitle: "HƯỚNG DẪN ÔN TẬP MÔN TIN HỌC",
+      schoolYear: "Năm học: 2026-2027",
+      subject: "Môn: TIN HỌC 6",
+      grade: "6",
+      examPeriod: "custom",
+      topics: [],
+      notes: {
+        cungCoLessons: "1, 2, 4",
+        luyenTapLessons: "1, 2, 4",
+        sbtNote: "Xem thêm bài tập trong Sách bài tập.",
+        quizLink: "bom.so/ontaplop6"
+      }
+    }
+  }
+};
+
+/**
+ * Lấy dữ liệu Hướng dẫn ôn tập mặc định theo Khối và Kỳ thi
+ */
+export const getReviewGuideDefaultData = (grade: string | '6' | '7' | '8' | '9', period: ExamPeriodType): ReviewGuideData => {
+  const g = ['6', '7', '8', '9'].includes(String(grade)) ? String(grade) : '9';
+  const gradeData = DEFAULT_REVIEW_GUIDES[g] || DEFAULT_REVIEW_GUIDES["9"];
+  const periodData = gradeData[period] || gradeData["giua-khi-1"];
+  // Deep clone để đảm bảo người dùng có thể chỉnh sửa tự do mà không ảnh hưởng hằng số
+  return JSON.parse(JSON.stringify(periodData));
+};
+
+/**
+ * Sinh mã HTML hoàn chỉnh chuẩn phong cách Tinhoc9_OnTapGiuaHKI2627.pdf
+ * Khung bảng viền đen, header 2 cột, font Times New Roman, căn lề chuẩn A4
+ */
+export const generateReviewGuideHtml = (guide: ReviewGuideData): string => {
+  const topicsRowsHtml = guide.topics.map(topic => {
+    const lessonsContent = topic.lessons.map(lesson => {
+      const lessonTitleHtml = lesson.lessonTitle ? `<div style="font-weight: bold; margin-top: 6px; margin-bottom: 4px;">${lesson.lessonTitle}</div>` : '';
+      const criteriaHtml = lesson.criteria.map(crit => {
+        return `<div style="margin-left: 12px; margin-bottom: 5px; text-align: justify; line-height: 1.45;">${crit}</div>`;
+      }).join('');
+      return `${lessonTitleHtml}${criteriaHtml}`;
+    }).join('');
+
+    return `
+      <tr>
+        <td style="border: 1.5pt solid black; padding: 8px 12px; vertical-align: top;">
+          <div style="font-weight: bold; font-size: 13.5pt; margin-bottom: 4px; text-transform: uppercase;">
+            ${topic.topicTitle}
+          </div>
+          ${lessonsContent}
+        </td>
+      </tr>
+    `;
+  }).join('');
+
+  const notesRowHtml = `
+    <tr>
+      <td style="border: 1.5pt solid black; padding: 10px 14px; vertical-align: top; background-color: #fafafa;">
+        <div style="font-weight: bold; text-decoration: underline; margin-bottom: 8px; font-size: 13pt;">
+          Lưu ý:
+        </div>
+        <div style="margin-left: 16px; margin-bottom: 6px; line-height: 1.45;">
+          - Thực hiện lại các câu hỏi <b>Củng cố</b> <span style="display:inline-block; vertical-align:middle; font-size:14pt; margin: 0 2px;">❓</span> trong bài học của bài ${guide.notes.cungCoLessons}.
+        </div>
+        <div style="margin-left: 16px; margin-bottom: 6px; line-height: 1.45;">
+          - Thực hiện lại các câu hỏi <b>Luyện tập</b> <span style="display:inline-block; vertical-align:middle; font-size:14pt; margin: 0 2px;">✏️</span> của bài ${guide.notes.luyenTapLessons}.
+        </div>
+        <div style="margin-left: 16px; margin-bottom: 8px; line-height: 1.45;">
+          - ${guide.notes.sbtNote}
+        </div>
+        <div style="margin-top: 6px; font-size: 13pt;">
+          Link ôn tập trắc nghiệm: <a href="https://${guide.notes.quizLink.replace(/^https?:\/\//, '')}" target="_blank" style="color: #b02a37; text-decoration: underline; font-weight: bold;">${guide.notes.quizLink}</a>
+        </div>
+      </td>
+    </tr>
+  `;
+
+  return `
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <title>${guide.examTitle} - ${guide.subject}</title>
+  <style>
+    @page {
+      size: A4 portrait;
+      margin: 1.5cm 2.0cm 1.5cm 2.0cm;
+    }
+    body {
+      font-family: 'Times New Roman', 'Liberation Serif', Times, serif;
+      font-size: 13pt;
+      line-height: 1.35;
+      color: #000;
+      margin: 0;
+      padding: 0;
+      background-color: #fff;
+    }
+    .header-table {
+      width: 100%;
+      border-collapse: collapse;
+      border: none;
+      margin-bottom: 16px;
+    }
+    .header-table td {
+      border: none;
+      vertical-align: top;
+      padding: 2px 4px;
+    }
+    .header-left {
+      text-align: center;
+      width: 48%;
+    }
+    .header-right {
+      text-align: center;
+      width: 52%;
+    }
+    .content-table {
+      width: 100%;
+      border-collapse: collapse;
+      border: 1.5pt solid black;
+      margin-bottom: 16px;
+    }
+    .content-table td {
+      border: 1.5pt solid black;
+    }
+    .footer-end {
+      text-align: center;
+      margin-top: 18px;
+      font-weight: bold;
+      letter-spacing: 2px;
+      font-size: 13pt;
+    }
+    @media print {
+      body {
+        margin: 0;
+      }
+      .no-print {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- BẢNG HEADER 2 CỘT -->
+  <table class="header-table">
+    <tr>
+      <td class="header-left">
+        <div style="font-size: 12.5pt; font-weight: 500; text-transform: uppercase;">${guide.subDepartment}</div>
+        <div style="font-size: 13pt; font-weight: bold; text-transform: uppercase; margin-top: 2px;">
+          <u>${guide.schoolName}</u>
+        </div>
+      </td>
+      <td class="header-right">
+        <div style="font-size: 13.5pt; font-weight: bold; text-transform: uppercase;">${guide.examTitle}</div>
+        <div style="font-size: 12.5pt; margin-top: 2px;">${guide.schoolYear}</div>
+        <div style="font-size: 13pt; font-weight: bold; text-transform: uppercase; margin-top: 2px;">${guide.subject}</div>
+      </td>
+    </tr>
+  </table>
+
+  <!-- BẢNG KHUNG NỘI DUNG ÔN TẬP -->
+  <table class="content-table">
+    ${topicsRowsHtml}
+    ${notesRowHtml}
+  </table>
+
+  <!-- CHÂN TRANG -->
+  <div class="footer-end">------HẾT------</div>
+
+</body>
+</html>
+  `.trim();
+};
+
+/**
+ * Xuất file Word (.doc) giữ trọn vẹn 100% phong cách bảng viền đen, font Times New Roman,
+ * mở trực tiếp trên Microsoft Word không bị lỗi font hay vỡ khung.
+ */
+export const exportReviewGuideToWord = (guide: ReviewGuideData): void => {
+  const innerHtml = generateReviewGuideHtml(guide);
+
+  // Tạo tài liệu Word chuẩn HTML với namespace Word MSO
+  const wordContent = `
+<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+<head>
+  <meta charset='utf-8'>
+  <!--[if gte mso 9]>
+  <xml>
+    <w:WordDocument>
+      <w:View>Print</w:View>
+      <w:Zoom>100</w:Zoom>
+      <w:DoNotOptimizeForBrowser/>
+    </w:WordDocument>
+  </xml>
+  <![endif]-->
+  <style>
+    @page Section1 {
+      size: 21.0cm 29.7cm;
+      margin: 1.5cm 2.0cm 1.5cm 2.0cm;
+      mso-header-margin: 1.0cm;
+      mso-footer-margin: 1.0cm;
+      mso-paper-source: 0;
+    }
+    div.Section1 {
+      page: Section1;
+    }
+    body {
+      font-family: 'Times New Roman', serif;
+      font-size: 13pt;
+      line-height: 1.35;
+      color: #000;
+    }
+    table {
+      border-collapse: collapse;
+      mso-table-lspace: 0pt;
+      mso-table-rspace: 0pt;
+    }
+    td {
+      mso-line-height-rule: exactly;
+    }
+  </style>
+</head>
+<body>
+  <div class="Section1">
+    ${innerHtml}
+  </div>
+</body>
+</html>
+  `.trim();
+
+  const blob = new Blob(['\ufeff' + wordContent], { type: 'application/msword;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  
+  // Tên file chuẩn hóa theo Khối và Kỳ thi
+  const cleanGrade = guide.grade || '9';
+  const cleanPeriod = guide.examPeriod === 'giua-khi-1' ? 'GiuaHKI' 
+    : guide.examPeriod === 'cuoi-khi-1' ? 'CuoiHKI' 
+    : guide.examPeriod === 'giua-khi-2' ? 'GiuaHKII' 
+    : guide.examPeriod === 'cuoi-khi-2' ? 'CuoiHKII' : 'OnTap';
+  
+  const fileName = `Tinhoc${cleanGrade}_OnTap${cleanPeriod}_${guide.schoolYear.replace(/\D/g, '').slice(-4) || '2627'}.doc`;
+  
+  a.href = url;
+  a.download = fileName;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+};
+
+/**
+ * In trực tiếp hoặc Lưu PDF qua hộp thoại Print của trình duyệt
+ */
+export const printReviewGuide = (guide: ReviewGuideData): void => {
+  const printHtml = generateReviewGuideHtml(guide);
+  const printWindow = window.open('', '_blank', 'width=850,height=900');
+  if (!printWindow) {
+    alert('Vui lòng cho phép mở popup để in tài liệu ôn tập.');
+    return;
+  }
+  printWindow.document.open();
+  printWindow.document.write(printHtml);
+  printWindow.document.close();
+  
+  printWindow.onload = () => {
+    printWindow.focus();
+    setTimeout(() => {
+      printWindow.print();
+    }, 250);
+  };
+};
+
+/**
+ * Sao chép nội dung văn bản thuần (để dán nhanh vào Zalo, Facebook, EduTeam)
+ */
+export const copyReviewGuidePlainText = (guide: ReviewGuideData): string => {
+  const lines: string[] = [];
+  lines.push(`${guide.subDepartment}`);
+  lines.push(`${guide.schoolName}`);
+  lines.push('');
+  lines.push(`${guide.examTitle}`);
+  lines.push(`${guide.schoolYear}`);
+  lines.push(`${guide.subject}`);
+  lines.push('=========================================');
+  lines.push('');
+
+  guide.topics.forEach(t => {
+    lines.push(`【${t.topicTitle}】`);
+    t.lessons.forEach(l => {
+      if (l.lessonTitle) lines.push(l.lessonTitle);
+      l.criteria.forEach(c => lines.push(`  ${c}`));
+    });
+    lines.push('');
+  });
+
+  lines.push('-----------------------------------------');
+  lines.push('Lưu ý:');
+  lines.push(`- Thực hiện lại các câu hỏi Củng cố trong bài học của bài: ${guide.notes.cungCoLessons}`);
+  lines.push(`- Thực hiện lại các câu hỏi Luyện tập của bài: ${guide.notes.luyenTapLessons}`);
+  lines.push(`- ${guide.notes.sbtNote}`);
+  lines.push(`- Link ôn tập trắc nghiệm: ${guide.notes.quizLink}`);
+  lines.push('');
+  lines.push('------HẾT------');
+
+  return lines.join('\n');
+};
+
+/**
+ * Tự động nhận diện Kỳ thi từ tên đề thi, tên ma trận hoặc tên thư mục
+ */
+export const detectExamPeriodFromContext = (examTitle?: string, matrixName?: string, folderName?: string): ExamPeriodType => {
+  const text = `${examTitle || ''} ${matrixName || ''} ${folderName || ''}`.toLowerCase();
+  
+  // 1. Kiểm tra Giữa kì (Mid-term) trước
+  if (/\b(giữa|giua|gk)\b/i.test(text)) {
+    if (/(2|ii)\b/i.test(text)) {
+      return 'giua-khi-2';
+    }
+    return 'giua-khi-1';
+  }
+
+  // 2. Kiểm tra Cuối kì 2 / Học kì 2
+  if (
+    /cuối\s*k[ỳì]\s*(2|ii)|cuoi\s*k[yi]\s*(2|ii)|học\s*k[ỳì]\s*(2|ii)|hoc\s*k[yi]\s*(2|ii)|\b(ck|hk)\s*[-_]?\s*(2|ii)\b/i.test(text)
+  ) {
+    return 'cuoi-khi-2';
+  }
+
+  // 3. Kiểm tra Cuối kì 1 / Học kì 1
+  if (
+    /cuối\s*k[ỳì]|cuoi\s*k[yi]|học\s*k[ỳì]|hoc\s*k[yi]|\b(ck|hk)\b/i.test(text)
+  ) {
+    return 'cuoi-khi-1';
+  }
+
+  // Mặc định là Giữa kì 1
+  return 'giua-khi-1';
+};
+
+/**
+ * Tự động nhận diện Khối lớp (6, 7, 8, 9) từ chuỗi văn bản hoặc tên ma trận
+ */
+export const detectGradeFromMatrixOrFolder = (text?: string): '6' | '7' | '8' | '9' => {
+  if (!text) return '9';
+  const str = text.toLowerCase();
+  if (/\b(lớp\s*6|khối\s*6|tin\s*6|lop\s*6|khoi\s*6|k6|l6)\b/i.test(str)) return '6';
+  if (/\b(lớp\s*7|khối\s*7|tin\s*7|lop\s*7|khoi\s*7|k7|l7)\b/i.test(str)) return '7';
+  if (/\b(lớp\s*8|khối\s*8|tin\s*8|lop\s*8|khoi\s*8|k8|l8)\b/i.test(str)) return '8';
+  if (/\b(lớp\s*9|khối\s*9|tin\s*9|lop\s*9|khoi\s*9|k9|l9)\b/i.test(str)) return '9';
+  if (str.includes('6')) return '6';
+  if (str.includes('7')) return '7';
+  if (str.includes('8')) return '8';
+  return '9';
+};
+

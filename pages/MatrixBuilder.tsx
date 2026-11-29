@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { 
-    ChevronRight, Copy, Trash2, Upload, FileEdit, Printer, Share2, Clipboard, FileText, FileJson, CheckSquare, Square, FolderPlus, Save, Settings, PieChart, Sparkles, Database, ShieldCheck
+    ChevronRight, Copy, Trash2, Upload, FileEdit, Printer, Share2, Clipboard, FileText, FileJson, CheckSquare, Square, FolderPlus, Save, Settings, PieChart, Sparkles, Database, ShieldCheck, BookOpen
 } from 'lucide-react';
 import FileExplorer from '../components/FileExplorer';
 import MatrixView from '../components/MatrixView';
+import { ReviewGuideModal } from '../components/ReviewGuideModal';
+import { detectExamPeriodFromContext, detectGradeFromMatrixOrFolder, ExamPeriodType } from '../services/reviewGuideService';
 import { FileSystemItem, DraggedItemInfo, ToastState, AvailableCounts, ImportedMatrixData, MatrixData, ExerciseQuestion, NewMatrixFormatRowConfig } from '../types';
 import { PREDEFINED_FOLDERS as predefinedFoldersByGrade, REQUIREMENTS_DATA as requirementsData, getDefaultCompetencyForTopic, createEmptyNewFormatRow } from '../data/matrixConstants';
 import { getRequirementsHtml, generatePrintHTML } from '../utils';
@@ -126,6 +128,23 @@ const MatrixBuilder: React.FC = () => {
 
     // New State for bulk topic selection
     const [tempSelectedGroups, setTempSelectedGroups] = useState<string[]>([]);
+
+    // Review Guide (Hướng dẫn ôn tập) State
+    const [isReviewGuideOpen, setIsReviewGuideOpen] = useState(false);
+    const [reviewGuideGrade, setReviewGuideGrade] = useState<'6' | '7' | '8' | '9'>('9');
+    const [reviewGuidePeriod, setReviewGuidePeriod] = useState<ExamPeriodType>('giua-khi-1');
+    const [reviewGuideMatrixName, setReviewGuideMatrixName] = useState<string>('');
+
+    const handleOpenReviewGuide = (dir?: FileSystemItem) => {
+        const targetDir = dir || currentDirectory;
+        const searchContext = `${targetDir?.name || ''} ${currentPath.join(' ')}`;
+        const g = detectGradeFromMatrixOrFolder(searchContext);
+        const p = detectExamPeriodFromContext(targetDir?.name, targetDir?.name, currentPath.join(' '));
+        setReviewGuideGrade(g);
+        setReviewGuidePeriod(p);
+        setReviewGuideMatrixName(targetDir?.name || 'Ma trận đang chọn');
+        setIsReviewGuideOpen(true);
+    };
     
     // State for Distribution Ratio
     const [ratioOption, setRatioOption] = useState<'40-30-30' | '30-40-30' | '40-30-20-10'>('40-30-20-10');
@@ -2561,6 +2580,13 @@ const MatrixBuilder: React.FC = () => {
                              <button onClick={handlePrint} className="flex items-center gap-2 bg-blue-500 hover:bg-blue-600 text-white font-semibold py-2 px-4 rounded-lg shadow-sm transition-all">
                                 <Printer size={18} /> Tải file Word
                              </button>
+                             <button 
+                                onClick={() => handleOpenReviewGuide(currentDirectory)} 
+                                className="flex items-center gap-2 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white font-semibold py-2 px-4 rounded-lg shadow-sm transition-all cursor-pointer"
+                                title="Xuất bản Hướng dẫn ôn tập tương ứng với Khối lớp và Kì thi của Ma trận này (Word, PDF A4, Zalo)"
+                             >
+                                <BookOpen size={18} /> Hướng dẫn ôn tập
+                             </button>
                         </div>
                      </div>
 
@@ -2694,6 +2720,15 @@ const MatrixBuilder: React.FC = () => {
             <div className={`fixed bottom-5 right-5 px-5 py-2 rounded-lg shadow-lg text-white transition-all duration-300 z-50 ${toast.visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'} ${toast.type === 'error' ? 'bg-red-500' : 'bg-green-500'}`}>
                 {toast.message}
             </div>
+
+            {/* REVIEW GUIDE MODAL (HƯỚNG DẪN ÔN TẬP 6-7-8-9) */}
+            <ReviewGuideModal
+                isOpen={isReviewGuideOpen}
+                onClose={() => setIsReviewGuideOpen(false)}
+                initialGrade={reviewGuideGrade}
+                initialPeriod={reviewGuidePeriod}
+                matrixName={reviewGuideMatrixName}
+            />
         </div>
     );
 };

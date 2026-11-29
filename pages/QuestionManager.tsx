@@ -1232,10 +1232,11 @@ b) [Câu hỏi / Yêu cầu thành phần ý b?]
 c) [Câu hỏi / Yêu cầu thành phần ý c?]
 d) [Câu hỏi / Yêu cầu thành phần ý d?]
 Hướng dẫn chấm:
-a) [Nội dung đáp án chuẩn xác của ý a] - 0,25 điểm.
-b) [Nội dung đáp án chuẩn xác của ý b] - 0,25 điểm.
-c) [Nội dung đáp án chuẩn xác của ý c] - 0,25 điểm.
-d) [Nội dung đáp án chuẩn xác của ý d] - 0,25 điểm.`;
+a) [Nội dung đáp án chuẩn xác của ý a] (0,25 điểm).
+b) [Nội dung đáp án chuẩn xác của ý b] (0,25 điểm).
+c) [Nội dung đáp án chuẩn xác của ý c] (0,25 điểm).
+d) [Nội dung đáp án chuẩn xác của ý d] (0,25 điểm).
+Học sinh có thể trình bày theo cách khác, hợp lí, chính xác thì cho điểm tối đa.`;
       } else {
           formatExample = `Câu 1: ${tagSample} [Nội dung câu hỏi trắc nghiệm bám sát nguồn tài liệu?]\nA. [Phương án nhiễu 1.]\n*B. [Phương án đúng (có dấu * ngay trước chữ cái đầu dòng).]\nC. [Phương án nhiễu 2.]\nD. [Phương án nhiễu 3.]`;
       }
@@ -3119,12 +3120,21 @@ ${formatExample}`;
                                             const promptText = `Hãy đóng vai chuyên gia biên soạn đề kiểm tra môn Tin học theo Công văn 7991/BGDĐT. Dựa sát 100% vào nội dung nguồn tài liệu/file đính kèm${lesson ? ` của bài học "${lesson}" (Khối ${grade || ''})` : ''}, hãy tạo danh sách câu hỏi theo ĐÚNG cú pháp chuẩn dưới đây để phần mềm tự động nhận hàng loạt:
 
 ${allCrit ? `YÊU CẦU CẦN ĐẠT (TIÊU CHÍ) CỦA BÀI HỌC:\n${allCrit}\n\n` : ''}YÊU CẦU CỐT LÕI VỀ VĂN PHONG & NỘI DUNG (ĐẶC BIỆT CHÚ Ý):
-- CÂU HỎI NGẮN GỌN, TRỰC DIỆN, SÚC TÍCH: Câu hỏi và các phương án phải cô đọng, đi thẳng vào vấn đề. Tuyệt đối KHÔNG viết dài dòng lê thê nhiều chữ gây khó khăn và áp lực đọc hiểu cho học sinh THCS.
+- CĂN CỨ TÀI LIỆU SGK & SBT NGUỒN ("C:\DuAn\matrandethi-main\nguon_dethi"):
+  + Dựa trên Sách Giáo Khoa (SGK) và Sách Bài Tập (SBT) môn Tin học.
+  + NGUYÊN TẮC BẮT BUỘC: TUYỆT ĐỐI KHÔNG LẤY GIỐNG Y NGUYÊN VÍ DỤ/BÀI TẬP TRONG SGK VÀ SBT!
+  + CHỈ DỰA THEO NỘI DUNG ĐỂ TẠO NGỮ CẢNH KHÁC (bối cảnh thực tế mới lạ, tình huống sinh hoạt, học tập gần gũi với lứa tuổi học sinh THCS).
+- ƯU TIÊN MỨC ĐỘ NHẬN BIẾT [NB] VÀ THÔNG HIỂU [TH]:
+  + Tập trung cao độ vào các câu hỏi mức độ Nhận biết (nhớ, nhận diện thuật ngữ, thiết bị, chức năng) và Thông hiểu (hiểu bản chất thao tác, giải thích, so sánh).
+  + Tránh câu hỏi mẹo, đánh đố lắt léo.
+- CÂU HỎI NGẮN GỌN, TRỰC DIỆN, SÚC TÍCH:
+  + Câu hỏi và từng phương án lựa chọn A, B, C, D phải ngắn gọn, cô đọng, đi thẳng vào vấn đề.
+  + Tuyệt đối KHÔNG viết dài dòng lê thê nhiều chữ gây khó khăn và áp lực đọc hiểu cho học sinh THCS.
 - TUYỆT ĐỐI CẤM THAM CHIẾU VỊ TRÍ SGK / HÌNH / BẢNG:
   + Nghiêm cấm bắt đầu câu hỏi bằng "Trong bảng...", "Ở Hình X.Y...", "Trong chương trình ở Hình 14.7...", "Khi quan sát Hình...", "Theo SGK...", "Theo bài học...".
   + Sách giáo khoa/tài liệu chỉ là căn cứ hỗ trợ lấy đúng thuật ngữ khoa học GDPT 2018. Học sinh làm bài kiểm tra KHÔNG có sách trước mặt, đề thi phải hoàn toàn độc lập (self-contained).
   + Nếu câu hỏi cần đoạn mã (Scratch/Python), sơ đồ hoặc dữ liệu: Hãy đưa trực tiếp đoạn mã/dữ liệu ngắn gọn (2-3 dòng) vào đề bài, tuyệt đối KHÔNG chỉ định học sinh nhìn vào hình/bảng trong SGK.
-- Toàn bộ nội dung Tình huống và các phát biểu/lựa chọn BẮT BUỘC phải trích xuất, khai thác trực tiếp từ kiến thức, dữ kiện, ví dụ thực tế có trong TÀI LIỆU NGUỒN ĐÍNH KÈM và Yêu cầu cần đạt của bài học.
+- Toàn bộ nội dung Tình huống và các phát biểu/lựa chọn BẮT BUỘC phải trích xuất, khai thác trực tiếp từ kiến thức có trong TÀI LIỆU NGUỒN ĐÍNH KÈM và Yêu cầu cần đạt của bài học.
 - Mỗi Tình huống phải là một bối cảnh cụ thể, riêng biệt gắn với nội dung tài liệu nguồn để học sinh phân tích.
 
 QUY TẮC ĐỊNH DẠNG BẮT BUỘC (KHÔNG DÙNG BẢNG, KHÔNG DÙNG ĐỊNH DẠNG ĐẬM/NGHIÊNG MARKDOWN **):
@@ -3158,10 +3168,11 @@ b) [Câu hỏi / Yêu cầu thành phần ý b?]
 c) [Câu hỏi / Yêu cầu thành phần ý c?]
 d) [Câu hỏi / Yêu cầu thành phần ý d?]
 Hướng dẫn chấm:
-a) [Nội dung đáp án chuẩn xác của ý a] - 0,25 điểm.
-b) [Nội dung đáp án chuẩn xác của ý b] - 0,25 điểm.
-c) [Nội dung đáp án chuẩn xác của ý c] - 0,25 điểm.
-d) [Nội dung đáp án chuẩn xác của ý d] - 0,25 điểm.`;
+a) [Nội dung đáp án chuẩn xác của ý a] (0,25 điểm).
+b) [Nội dung đáp án chuẩn xác của ý b] (0,25 điểm).
+c) [Nội dung đáp án chuẩn xác của ý c] (0,25 điểm).
+d) [Nội dung đáp án chuẩn xác của ý d] (0,25 điểm).
+Học sinh có thể trình bày theo cách khác, hợp lí, chính xác thì cho điểm tối đa.`;
                                             navigator.clipboard.writeText(promptText);
                                             setAlertMessage("Đã sao chép Prompt chuẩn vào bộ nhớ tạm! Bạn có thể dán (Ctrl+V) kèm file tài liệu vào ChatGPT / Gemini, sau đó dán kết quả vào ô dưới để tự động nhận hàng loạt.");
                                         }}

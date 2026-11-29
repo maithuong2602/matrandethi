@@ -251,10 +251,12 @@ export const generateQuestion = async (topic: string, level: string): Promise<st
                 model: model,
                 contents: `Bạn là chuyên gia giáo dục môn Tin học GDPT 2018. Hãy tạo 1 câu hỏi trắc nghiệm ngắn gọn, trực diện về chủ đề "${topic}" ở mức độ "${level}".
                 QUY ĐỊNH BẮT BUỘC:
-                1. Câu hỏi và các phương án phải NGẮN GỌN, súc tích, đi thẳng vào vấn đề, không viết dài dòng nhiều chữ gây quá tải cho học sinh THCS.
-                2. TUYỆT ĐỐI KHÔNG bắt đầu hoặc chứa các cụm từ tham chiếu SGK như "Trong bảng...", "Ở Hình X.Y...", "Trong chương trình ở Hình...", "Theo SGK...". Sách chỉ là tài liệu tham khảo thuật ngữ; câu hỏi trong đề thi phải độc lập, tự chứa ngữ cảnh trực tiếp nếu cần.
-                3. Có đúng 4 lựa chọn A, B, C, D (chỉ 1 đáp án đúng). Mọi text lựa chọn PHẢI kết thúc bằng dấu chấm (.).
-                4. Phương án nhiễu phải hợp lý, phân loại học sinh tốt.
+                1. CĂN CỨ TÀI LIỆU SGK & SBT (thư mục "nguon_dethi"): Dựa trên kiến thức bài học trong SGK và SBT Tin học. TUYỆT ĐỐI KHÔNG lấy giống y nguyên ví dụ trong SGK/SBT; CHỈ DỰA THEO để tạo ngữ cảnh khác gần gũi với học sinh THCS.
+                2. ƯU TIÊN MỨC ĐỘ NHẬN BIẾT [NB] VÀ THÔNG HIỂU [TH]: Nhớ, nhận diện và hiểu bản chất, tránh câu hỏi lắt léo đánh đố.
+                3. NGÔN NGỮ NGẮN GỌN, TRỰC DIỆN: Câu hỏi và các phương án phải NGẮN GỌN, súc tích, đi thẳng vào vấn đề, không viết dài dòng nhiều chữ gây quá tải cho học sinh THCS.
+                4. TUYỆT ĐỐI KHÔNG bắt đầu hoặc chứa các cụm từ tham chiếu SGK như "Trong bảng...", "Ở Hình X.Y...", "Trong chương trình ở Hình...", "Theo SGK...". Câu hỏi phải độc lập (self-contained).
+                5. Có đúng 4 lựa chọn A, B, C, D (chỉ 1 đáp án đúng). Mọi text lựa chọn PHẢI kết thúc bằng dấu chấm (.).
+                6. Phương án nhiễu phải hợp lý, phân loại học sinh tốt.
                 Format as JSON with fields: question, options (array of 4 strings), correctIndex (0-3).`,
                 config: {
                     responseMimeType: "application/json"
@@ -750,15 +752,21 @@ export const generateSingleQuestion = async (
             - Yêu cầu cần đạt/Tiêu chí: "${criteriaText}"
 
             QUY TẮC SƯ PHẠM VÀ NGỮ CẢNH (BẮT BUỘC):
-            1. CÂU HỎI PHẢI NGẮN GỌN, TRỰC DIỆN, SÚC TÍCH:
+            1. CĂN CỨ TÀI LIỆU SGK & SBT TRONG NGUỒN ("C:\DuAn\matrandethi-main\nguon_dethi"):
+               - Dựa trên kiến thức bài học trong SGK và SBT Tin học.
+               - TUYỆT ĐỐI KHÔNG lấy giống y nguyên ví dụ/bài tập trong SGK và SBT.
+               - CHỈ DỰA THEO để tạo ngữ cảnh khác (tình huống sinh hoạt, học tập, phần mềm mới lạ gần gũi với học sinh THCS).
+            2. TẬP TRUNG CHUẨN MỨC ĐỘ NHẬN BIẾT [NB] VÀ THÔNG HIỂU [TH]:
+               - Nhớ, nhận diện và hiểu rõ bản chất thao tác/khái niệm, tránh câu hỏi lắt léo đánh đố.
+            3. CÂU HỎI PHẢI NGẮN GỌN, TRỰC DIỆN, SÚC TÍCH:
                - Câu hỏi và các phương án phải ngắn gọn, cô đọng, đi thẳng vào vấn đề, không viết dài dòng lê thê nhiều chữ gây khó khăn cho học sinh THCS khi đọc hiểu.
-            2. TUYỆT ĐỐI KHÔNG BẮT ĐẦU HOẶC CHỨA THAM CHIẾU VỊ TRÍ SGK/HÌNH/BẢNG:
+            4. TUYỆT ĐỐI KHÔNG BẮT ĐẦU HOẶC CHỨA THAM CHIẾU VỊ TRÍ SGK/HÌNH/BẢNG:
                - KHÔNG bắt đầu bằng "Trong bảng...", "Ở Hình X.Y...", "Trong chương trình... ở Hình X.Y", "Theo sách giáo khoa...", "Theo bài học...".
                - Sách giáo khoa chỉ là nội dung hỗ trợ lấy đúng thuật ngữ và chuẩn kiến thức. Khi làm bài kiểm tra, học sinh KHÔNG có sách trước mặt.
                - Câu hỏi phải hoàn toàn độc lập (self-contained). Nếu cần đoạn mã, thuật toán hoặc dữ liệu, hãy đưa trực tiếp đoạn mã/dữ liệu ngắn gọn vào đề bài.
-            3. 4 lựa chọn A, B, C, D - chỉ có duy nhất 1 đáp án đúng.
-            4. Mỗi lựa chọn trong 'options' PHẢI kết thúc bằng dấu chấm (.).
-            5. Các phương án nhiễu phải có tính nhiễu tốt, phản ánh các lỗi sai phổ biến của học sinh.
+            5. 4 lựa chọn A, B, C, D - chỉ có duy nhất 1 đáp án đúng.
+            6. Mỗi lựa chọn trong 'options' PHẢI kết thúc bằng dấu chấm (.).
+            7. Các phương án nhiễu phải có tính nhiễu tốt, phản ánh các lỗi sai phổ biến của học sinh.
 
             Trả về định dạng JSON chính xác:
             {

@@ -220,7 +220,17 @@ ${formatQuestionOptionsAndAnswer(q)}
 ${contextSection}
 
 QUY TẮC SƯ PHẠM CỐT LÕI (BẮT BUỘC TUÂN THỦ 100%):
-1. GIỮ NGUYÊN HOÀN TOÀN TẤT CẢ CÁC THÀNH PHẦN CỐT LÕI:
+1. CĂN CỨ TÀI LIỆU SGK & SBT TRONG NGUỒN ("C:\DuAn\matrandethi-main\nguon_dethi"):
+   - Dựa sát trên nội dung kiến thức của Sách Giáo Khoa (SGK) và Sách Bài Tập (SBT) môn Tin học.
+   - NGUYÊN TẮC QUAN TRỌNG: TUYỆT ĐỐI KHÔNG LẤY GIỐNG Y NGUYÊN VÍ DỤ TRONG SGK/SBT!
+   - CHỈ DỰA THEO nội dung bài học để TẠO NGỮ CẢNH KHÁC (CHỈ ĐỔI NGỮ CẢNH: bối cảnh thực tế mới lạ, tình huống học tập, đời sống gần gũi với lứa tuổi học sinh THCS).
+2. TẬP TRUNG CHUẨN MỨC ĐỘ NHẬN BIẾT [NB] VÀ THÔNG HIỂU [TH]:
+   - Ưu tiên mức độ Nhận biết (nhớ lại, nhận diện trực tiếp thuật ngữ, thiết bị, chức năng) và Thông hiểu (giải thích ý nghĩa bản chất, phân biệt đối tượng, so sánh).
+   - Tránh câu hỏi mẹo, đánh đố lắt léo hoặc quá nhiều bước suy luận phức tạp.
+3. NGÔN NGỮ NGẮN GỌN, TRỰC DIỆN, SÚC TÍCH:
+   - Câu hỏi và từng phương án lựa chọn A, B, C, D phải ngắn gọn, cô đọng, đi thẳng vào vấn đề.
+   - TUYỆT ĐỐI KHÔNG viết dài dòng lê thê nhiều chữ gây quá tải và áp lực đọc hiểu cho học sinh THCS.
+4. GIỮ NGUYÊN HOÀN TOÀN CÁC THÀNH PHẦN CỐT LÕI:
    - Thể loại câu hỏi: "${subtypeLabel}".
    - Mức độ nhận thức: "${rawLevel}" - ${formatCognitiveLevel(rawLevel)}.
 ${getCognitivePedagogicalGuide(rawLevel)}
@@ -228,13 +238,10 @@ ${getCognitivePedagogicalGuide(rawLevel)}
    - Bài học: "${q.lesson}".
    - Khối lớp: Tin học ${resolvedGrade}.
    - Thang điểm: ${pointsStr} điểm.
-2. CHỈ ĐỔI NGỮ CẢNH (CONTEXT):
-   - Thay đổi bối cảnh, tình huống, bài toán, số liệu, tên nhân vật, thiết bị, phần mềm hoặc dữ kiện theo nguồn tài liệu cung cấp ở trên.
-   - Nội dung câu hỏi và các phương án phải ngắn gọn, cô đọng, đi thẳng vào vấn đề. TUYỆT ĐỐI KHÔNG viết dài dòng lê thê nhiều chữ gây quá tải cho học sinh THCS.
-3. TUYỆT ĐỐI KHÔNG THAM CHIẾU VỊ TRÍ SGK:
+5. TUYỆT ĐỐI KHÔNG THAM CHIẾU VỊ TRÍ SGK:
    - CẤM các cụm từ: "Trong bảng...", "Ở Hình X.Y...", "Trong SGK...", "Theo bài học...".
    - Câu hỏi phải hoàn toàn độc lập (self-contained), học sinh làm bài không có sách giáo khoa trước mặt.
-4. QUY CÁCH ĐẶT NHÃN ĐẦY ĐỦ CÁC THÀNH PHẦN VÀ ĐỊNH DẠNG ĐẦU RA:
+6. QUY CÁCH ĐẶT NHÃN ĐẦY ĐỦ CÁC THÀNH PHẦN VÀ ĐỊNH DẠNG ĐẦU RA:
    - Dòng tiêu đề đầu câu hỏi BẮT BUỘC chứa ĐẦY ĐỦ CÁC THÀNH PHẦN theo đúng cú pháp:
      "${fullHeaderTag}:"
      gồm: Số thứ tự câu + Tag Mức độ nhận thức & Mã YCCĐ [${rawLevel}${critPart}] + Tag Thể loại [${subtypeLabel}] + Tag Bài học (${q.lesson}).
@@ -304,10 +311,19 @@ Hãy tạo một ĐỀ THI MỚI TƯƠNG ĐƯƠNG HÀNG LOẠT (Đề hoán vị
 ${contextSection}
 
 QUY TẮC CỐT LÕI (BẮT BUỘC TUÂN THỦ 100%):
-1. GIỮ NGUYÊN 100% VỊ TRÍ VÀ THỨ TỰ CÂU HỎI:
+1. CĂN CỨ TÀI LIỆU SGK & SBT TRONG NGUỒN ("C:\DuAn\matrandethi-main\nguon_dethi"):
+   - Dựa trên kiến thức của Sách Giáo Khoa (SGK) và Sách Bài Tập (SBT) môn Tin học.
+   - NGUYÊN TẮC BẮT BUỘC: TUYỆT ĐỐI KHÔNG LẤY GIỐNG Y NGUYÊN VÍ DỤ TRONG SGK/SBT!
+   - CHỈ DỰA THEO để tạo ngữ cảnh khác (CHỈ ĐỔI NGỮ CẢNH: bối cảnh thực tế mới lạ, tình huống học tập, đời sống gần gũi với lứa tuổi học sinh THCS).
+2. TẬP TRUNG CHUẨN MỨC ĐỘ NHẬN BIẾT [NB] VÀ THÔNG HIỂU [TH]:
+   - Giữ vững và ưu tiên các câu hỏi mức độ Nhận biết (nhớ, nhận diện) và Thông hiểu (giải thích bản chất, phân biệt đối tượng).
+   - Câu hỏi ngắn gọn, trực diện, không đánh đố câu chữ lắt léo.
+3. NGÔN NGỮ NGẮN GỌN, TRỰC DIỆN, SÚC TÍCH:
+   - Câu hỏi và từng phương án lựa chọn phải cô đọng, đi thẳng vào vấn đề, không dài dòng nhiều chữ gây quá tải cho học sinh THCS.
+4. GIỮ NGUYÊN 100% VỊ TRÍ VÀ THỨ TỰ CÂU HỎI:
    - Giữ nguyên số thứ tự từng câu (ví dụ: Câu 1 mới tương ứng Câu 1 gốc, Câu 2 mới tương ứng Câu 2 gốc, v.v.).
    - Tuyệt đối không nhảy cóc, không gộp câu, không bỏ sót bất kỳ câu nào.
-2. TUÂN THỦ CHÍNH XÁC MỨC ĐỘ NHẬN THỨC VÀ THỂ LOẠI TỪNG CÂU:
+5. TUÂN THỦ CHÍNH XÁC MỨC ĐỘ NHẬN THỨC VÀ THỂ LOẠI TỪNG CÂU:
    - Giữ nguyên mức độ nhận thức (NB/TH/VD/VDC) của từng câu theo đúng chuẩn GDPT 2018:
      + Mức Nhận biết [NB]: Câu hỏi nhớ lại kiến thức cốt lõi, nhận diện, gọi tên sự kiện, thuật ngữ, công cụ, linh kiện. Tránh câu hỏi đánh đố, lắt léo.
      + Mức Thông hiểu [TH]: Câu hỏi giải thích nguyên lý hoạt động, làm rõ bản chất, phân biệt sự khác nhau, so sánh đối chiếu giữa các khái niệm.
@@ -318,10 +334,10 @@ QUY TẮC CỐT LÕI (BẮT BUỘC TUÂN THỦ 100%):
      + Nếu câu gốc là [Đúng/Sai] theo tình huống -> Tạo tình huống mới + 4 phát biểu a, b, c, d (tỷ lệ 3Đ-1S, 3S-1Đ hoặc 2Đ-2S linh hoạt).
      + Nếu câu gốc là [Nhiều đáp án] -> Tạo câu mới có 4 lựa chọn A, B, C, D với ĐÚNG 2 hoặc 3 đáp án đúng.
      + Nếu câu gốc là [Tự luận] -> Tạo câu tự luận mới gồm lời dẫn + 4 ý a, b, c, d kèm hướng dẫn chấm 4 ý chi tiết.
-3. CHỈ ĐỔI NGỮ CẢNH:
-   - Thay đổi số liệu, tên biến, đối tượng, bối cảnh thực tế theo nguồn tài liệu cung cấp.
-   - Câu hỏi ngắn gọn, trực diện, không dài dòng. Không tham chiếu SGK ("Trong SGK...", "Ở Hình X.Y...").
-4. QUY CÁCH ĐẶT NHÃN ĐẦY ĐỦ CÁC THÀNH PHẦN VÀ ĐỊNH DẠNG ĐẦU RA:
+6. TUYỆT ĐỐI KHÔNG THAM CHIẾU VỊ TRÍ SGK:
+   - CẤM các cụm từ: "Trong bảng...", "Ở Hình X.Y...", "Trong SGK...", "Theo bài học...".
+   - Câu hỏi phải hoàn toàn độc lập (self-contained), học sinh làm bài không có sách giáo khoa trước mặt.
+7. QUY CÁCH ĐẶT NHÃN ĐẦY ĐỦ CÁC THÀNH PHẦN VÀ ĐỊNH DẠNG ĐẦU RA:
    - Đầu mỗi câu hỏi BẮT BUỘC có dòng tiêu đề chứa ĐẦY ĐỦ CÁC THÀNH PHẦN:
      "Câu X [Mức độ - Mã YCCĐ] [Thể loại] (Bài học):"
      Ví dụ: "Câu 1 [NB - 1.1] [Trắc nghiệm 1 đáp án] (Bài 1: Lược sử công cụ tính toán):"

@@ -3,8 +3,9 @@ import { Outlet, Link, useLocation } from 'react-router-dom';
 import { 
   Home, FilePlus, GitGraph, LayoutGrid, ChevronRight, Settings, Key, 
   Check, X, ExternalLink, RefreshCw, Zap, CheckCircle2, AlertCircle,
-  Database, Cloud, Download, Upload, HardDrive, FolderArchive, ShieldCheck, UserCheck, Plus, Trash2
+  Database, Cloud, Download, Upload, HardDrive, FolderArchive, ShieldCheck, UserCheck, Plus, Trash2, BookOpen
 } from 'lucide-react';
+import { ReviewGuideModal } from './ReviewGuideModal';
 import { getCustomApiKey } from '../services/geminiService';
 import { 
   getApiKeyPool, 
@@ -44,6 +45,11 @@ const Layout: React.FC = () => {
   // Modal State
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [settingsTab, setSettingsTab] = useState<'storage' | 'rbac' | 'api'>('storage');
+  
+  // Review Guide Modal State
+  const [isReviewGuideOpen, setIsReviewGuideOpen] = useState(false);
+  const [reviewGuideGrade, setReviewGuideGrade] = useState<'6' | '7' | '8' | '9'>('9');
+  const [reviewGuidePeriod, setReviewGuidePeriod] = useState<any>('giua-khi-1');
   
   // Current User & Teacher Permission List
   const [currentUser, setCurrentUserState] = useState<UserProfile>(getCurrentUser());
@@ -86,13 +92,20 @@ const Layout: React.FC = () => {
       setAllUsersState(getAllUsers());
     });
     const handleStorage = () => refreshStats();
+    const handleOpenReviewGuide = (e: any) => {
+      if (e.detail?.grade) setReviewGuideGrade(e.detail.grade);
+      if (e.detail?.period) setReviewGuidePeriod(e.detail.period);
+      setIsReviewGuideOpen(true);
+    };
     window.addEventListener('storage', handleStorage);
     window.addEventListener('matrix_filesystem_updated', handleStorage);
+    window.addEventListener('open_review_guide', handleOpenReviewGuide);
     return () => {
       unsubExam();
       unsubUser();
       window.removeEventListener('storage', handleStorage);
       window.removeEventListener('matrix_filesystem_updated', handleStorage);
+      window.removeEventListener('open_review_guide', handleOpenReviewGuide);
     };
   }, [location.pathname]);
 
@@ -286,6 +299,23 @@ const Layout: React.FC = () => {
               </span>
             </Link>
           ))}
+
+          {/* Quick Review Guide Button in Sidebar */}
+          <button
+            onClick={() => {
+              setReviewGuideGrade('9');
+              setIsReviewGuideOpen(true);
+            }}
+            className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl transition-colors justify-center group-hover:justify-start text-sm text-indigo-700 hover:bg-indigo-50 font-medium cursor-pointer"
+            title="Xuất Hướng Dẫn Ôn Tập Định Kỳ (Khối 6-9)"
+          >
+            <div className="min-w-[20px]">
+              <BookOpen size={20} className="text-indigo-600" />
+            </div>
+            <span className="opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap font-bold">
+              Đề Cương Ôn Tập
+            </span>
+          </button>
         </nav>
 
         {/* Simple Storage Quick Button in Sidebar Footer */}
@@ -358,7 +388,21 @@ const Layout: React.FC = () => {
                </span>
              </button>
 
-             {/* AI Config Badge */}
+             {/* Review Guide Export Button */}
+             <button
+               onClick={() => {
+                 setReviewGuideGrade('9');
+                 setIsReviewGuideOpen(true);
+               }}
+               className="flex items-center gap-1.5 px-3 py-1.5 bg-gradient-to-r from-amber-50 to-indigo-50 hover:from-amber-100 hover:to-indigo-100 text-indigo-900 border border-indigo-200/90 rounded-xl text-xs font-bold transition-all shadow-2xs hover:shadow-xs cursor-pointer"
+               title="Xuất Hướng dẫn ôn tập định kỳ cho học sinh các khối 6, 7, 8, 9 (Word, In/PDF, Zalo)"
+             >
+               <BookOpen size={14} className="text-indigo-600" />
+               <span>Hướng Dẫn Ôn Tập</span>
+               <span className="px-1.5 py-0.2 bg-indigo-600 text-white rounded-full text-[10px] font-extrabold">6–9</span>
+             </button>
+
+              {/* AI Config Badge */}
              <button
                onClick={() => {
                  setSettingsTab('api');
@@ -390,6 +434,14 @@ const Layout: React.FC = () => {
           <Outlet />
         </main>
       </div>
+
+      {/* Review Guide Modal */}
+      <ReviewGuideModal
+        isOpen={isReviewGuideOpen}
+        onClose={() => setIsReviewGuideOpen(false)}
+        initialGrade={reviewGuideGrade}
+        initialPeriod={reviewGuidePeriod}
+      />
 
       {/* CLEAN STORAGE & AI SETTINGS MODAL */}
       {isSettingsOpen && (
@@ -897,6 +949,14 @@ const Layout: React.FC = () => {
           </div>
         </div>
       )}
+
+      {/* Modal Hướng Dẫn Ôn Tập Định Kỳ (Khối 6-9) */}
+      <ReviewGuideModal
+        isOpen={isReviewGuideOpen}
+        onClose={() => setIsReviewGuideOpen(false)}
+        initialGrade={reviewGuideGrade}
+        initialPeriod={reviewGuidePeriod}
+      />
     </div>
   );
 };
