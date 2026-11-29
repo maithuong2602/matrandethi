@@ -1331,10 +1331,10 @@ export const buildReviewGuideFromMatrixOrExam = (params: {
       return {
         id: `prac-${idx}`,
         title: `Bài tập ${practiceExercises.length + 1} (${normalizeNfc(lessonTitle)}):`,
-        stem: 'Để tính tiền vé vào cổng: nếu tuổi nhỏ hơn 6 thì miễn phí (0 đồng); từ 6 tuổi trở lên thì giá vé là 50.000 đồng.',
+        stem: 'Xét kịch bản đơn giản: nhập vào số tuổi của một người; nếu tuổi nhỏ hơn 6 thì thông báo "Miễn phí vé", ngược lại thì thông báo "Giá vé 50.000 đồng".',
         subQuestions: [
-          'a) Xác định đầu vào (Input), đầu ra (Output) và mô tả thuật toán bằng liệt kê các bước hoặc sơ đồ khối.',
-          'b) Nêu tên biến và kiểu dữ liệu phù hợp theo SGK để lưu giá trị tuổi.'
+          'a) Mô tả kịch bản trên dưới dạng thuật toán (liệt kê các bước hoặc sơ đồ khối).',
+          'b) Tạo một chương trình đơn giản từ thuật toán trên (trong môi trường lập trình trực quan hoặc ngôn ngữ lập trình đã học).'
         ]
       };
     }
