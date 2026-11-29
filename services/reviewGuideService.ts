@@ -3,6 +3,7 @@
  * Thiết kế chuẩn xác 100% theo phong cách "Tinhoc9_OnTapGiuaHKI2627.pdf"
  * Dành cho Khối 6, 7, 8, 9 môn Tin học THCS theo CT GDPT 2018 (SGK & SBT Kết nối tri thức)
  */
+import { CANONICAL_REQUIREMENTS, KNTT_LESSON_MAPPINGS } from '../data/curriculum/index';
 
 export interface ReviewLessonItem {
   id: string;
@@ -1222,7 +1223,6 @@ export const buildReviewGuideFromMatrixOrExam = (params: {
   const seenLessonKeys = new Set<string>();
 
   activeEntries.forEach((entry, idx) => {
-    const richLesson = findRichLessonInDefaults(grade, entry.lesson);
     const badge = extractLessonBadge(entry.lesson);
     const dedupKey = badge ? `b:${badge.toLowerCase()}` : normalizeNfc(entry.lesson).toLowerCase();
     if (seenLessonKeys.has(dedupKey)) return;
@@ -1232,24 +1232,47 @@ export const buildReviewGuideFromMatrixOrExam = (params: {
       activeLessonBadges.push(badge);
     }
 
-    let lessonItem: ReviewLessonItem;
-    if (richLesson) {
-      lessonItem = {
-        id: `dyn-l-${idx}`,
-        lessonTitle: normalizeNfc(richLesson.lessonTitle || `- ${entry.lesson}`),
-        criteria: richLesson.criteria.map(normalizeNfc)
-      };
-    } else {
-      const yccdBullets = entry.yccdHtml ? extractYccdBulletsFromHtml(entry.yccdHtml) : [];
-      const formattedTitle = entry.lesson.startsWith('-') ? entry.lesson : `- ${entry.lesson}`;
-      lessonItem = {
-        id: `dyn-l-${idx}`,
-        lessonTitle: normalizeNfc(formattedTitle),
-        criteria: yccdBullets.length > 0
-          ? yccdBullets
-          : [`+ Nắm vững kiến thức trọng tâm và vận dụng giải quyết các bài tập của ${entry.lesson}.`]
-      };
+    const formattedTitle = entry.lesson.startsWith('-') ? entry.lesson : `- ${entry.lesson}`;
+
+    // 1. Ưu tiên TUYỆT ĐỐI Yêu cầu cần đạt (YCCĐ) thực tế có trong Ma trận / Bản đặc tả của bài học
+    let criteriaList = entry.yccdHtml ? extractYccdBulletsFromHtml(entry.yccdHtml) : [];
+
+    // 2. Nếu Ma trận chưa có YCCĐ HTML -> tra cứu YCCĐ chuẩn quốc gia (CANONICAL_REQUIREMENTS) của đúng bài học đó
+    if (criteriaList.length === 0) {
+      const gradeNum = Number(grade);
+      const normEntry = normalizeNfc(entry.lesson).toLowerCase();
+      const matchedMapping = KNTT_LESSON_MAPPINGS.find(m => {
+        if (m.grade !== gradeNum) return false;
+        const mNum = String(m.lessonNumber || '').toLowerCase();
+        if (badge && mNum === badge.toLowerCase()) return true;
+        const mTitle = normalizeNfc(m.lessonTitle || '').toLowerCase();
+        return mTitle && (normEntry.includes(mTitle) || mTitle.includes(normEntry));
+      });
+      if (matchedMapping && matchedMapping.requirementIds.length > 0) {
+        const reqTexts = matchedMapping.requirementIds
+          .map(rid => CANONICAL_REQUIREMENTS.find(r => r.id === rid)?.text)
+          .filter((t): t is string => !!t)
+          .map(t => normalizeNfc(t.trim()))
+          .map(t => (t.startsWith('+') || t.startsWith('-')) ? t : `+ ${t}`);
+        if (reqTexts.length > 0) {
+          criteriaList = reqTexts;
+        }
+      }
     }
+
+    // 3. Chỉ dùng kho mẫu mặc định nếu cả Ma trận và Chương trình chuẩn đều chưa có dữ liệu chi tiết
+    if (criteriaList.length === 0) {
+      const richLesson = findRichLessonInDefaults(grade, entry.lesson);
+      if (richLesson && richLesson.criteria.length > 0) {
+        criteriaList = richLesson.criteria.map(normalizeNfc);
+      }
+    }
+
+    const lessonItem: ReviewLessonItem = {
+      id: `dyn-l-${idx}`,
+      lessonTitle: normalizeNfc(formattedTitle),
+      criteria: criteriaList
+    };
 
     const topicKey = entry.topic.toUpperCase();
     if (!topicMap.has(topicKey)) {
