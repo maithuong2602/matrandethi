@@ -1318,12 +1318,11 @@ export const buildReviewGuideFromMatrixOrExam = (params: {
       return {
         id: `prac-${idx}`,
         title: `Bài tập ${practiceExercises.length + 1} (${normalizeNfc(lessonTitle)}):`,
-        stem: 'Trong quá trình làm bài thuyết trình nhóm, Minh tìm thấy một bài viết và bộ ảnh minh họa rất hay trên trang web của một tác giả khác. Minh dự định tải về, chỉnh sửa lại đôi chút rồi đăng lên trang cá nhân với tên tác giả là mình.',
+        stem: 'Khi làm sản phẩm trình chiếu giới thiệu quê hương, Minh tìm thấy một bức ảnh đẹp trên Internet nhưng không ghi rõ tác giả. Minh dự định tải về, cắt ghép lại rồi ghi tên mình là người chụp để nộp bài.',
         subQuestions: [
-          'a) Trước khi sử dụng bài viết và bộ ảnh của người khác, Minh cần thực hiện việc gì?',
-          'b) Nếu được phép sử dụng, Minh cần ghi chú thích nguồn như thế nào cho đúng quy định?',
-          'c) Việc Minh tự ý nhận sản phẩm đó là của mình vi phạm nguyên tắc đạo đức, pháp luật nào?',
-          'd) Nếu không được tác giả đồng ý, Minh nên xử lý như thế nào để vẫn hoàn thành bài thuyết trình?'
+          'a) Hành động ghi tên mình là tác giả bức ảnh có đúng với đạo đức và pháp luật khi sử dụng công nghệ kĩ thuật số không? Vì sao?',
+          'b) Nếu muốn sử dụng bức ảnh đó hợp lệ, Minh cần thực hiện những bước nào để tôn trọng bản quyền?',
+          'c) Nêu 2 biểu hiện của văn hóa ứng xử văn minh khi chia sẻ sản phẩm số trên mạng.'
         ]
       };
     }
@@ -1333,12 +1332,12 @@ export const buildReviewGuideFromMatrixOrExam = (params: {
       return {
         id: `prac-${idx}`,
         title: `Bài tập ${practiceExercises.length + 1} (${normalizeNfc(lessonTitle)}):`,
-        stem: 'Một cửa hàng văn phòng phẩm áp dụng khuyến mãi: nếu tổng hóa đơn từ 200.000 đồng trở lên thì được giảm 10% tổng tiền; ngược lại thì giữ nguyên giá.',
+        stem: 'Để tính tiền vé vào cổng khu vui chơi: nếu tuổi nhỏ hơn 6 thì miễn phí (0 đồng); từ 6 tuổi trở lên thì giá vé là 50.000 đồng.',
         subQuestions: [
-          'a) Xác định đầu vào (Input) và đầu ra (Output) của bài toán trên.',
-          'b) Mô tả thuật toán tính số tiền khách hàng phải trả bằng ngôn ngữ tự nhiên hoặc sơ đồ khối.',
-          'c) Nêu tên các biến cần dùng và kiểu dữ liệu phù hợp cho từng biến.',
-          'd) Nếu khách hàng mua hết 250.000 đồng thì số tiền phải trả là bao nhiêu?'
+          'a) Xác định đầu vào (Input) và đầu ra (Output) của thuật toán trên.',
+          'b) Mô tả thuật toán bằng cách liệt kê các bước (ngôn ngữ tự nhiên) hoặc vẽ sơ đồ khối.',
+          'c) Nêu các biến cần khai báo và kiểu dữ liệu (số nguyên, số thực, xâu kí tự, lôgic) tương ứng theo SGK.',
+          'd) Cấu trúc điều khiển nào (tuần tự, rẽ nhánh hay lặp) được sử dụng để kiểm tra điều kiện tuổi?'
         ]
       };
     }
@@ -1348,11 +1347,11 @@ export const buildReviewGuideFromMatrixOrExam = (params: {
       return {
         id: `prac-${idx}`,
         title: `Bài tập ${practiceExercises.length + 1} (${normalizeNfc(lessonTitle)}):`,
-        stem: 'Lan lập một bảng tính theo dõi thời gian tự học các môn (Toán, Ngữ văn, Tiếng Anh, Tin học) trong 4 tuần của tháng.',
+        stem: 'Lan lập bảng tính theo dõi số tiết tự học ở nhà của các môn (Toán, Ngữ văn, Tiếng Anh, Tin học) qua 4 tuần.',
         subQuestions: [
-          'a) Để tính tổng số giờ tự học của từng môn trong cả tháng, Lan nên sử dụng hàm nào?',
-          'b) Để biết môn nào có thời gian tự học nhiều nhất, Lan cần thực hiện thao tác gì trên bảng tính?',
-          'c) Nếu muốn so sánh trực quan tỉ lệ phần trăm thời gian học giữa các môn, Lan nên chọn loại biểu đồ nào? Vì sao?'
+          'a) Viết công thức hoặc hàm (SUM, AVERAGE, MAX, MIN) phù hợp để tính tổng số tiết tự học của từng môn.',
+          'b) Để hiển thị danh sách các môn theo thứ tự giảm dần của tổng số tiết, Lan sử dụng chức năng Sắp xếp (Sort) hay Lọc (Filter)?',
+          'c) Để so sánh trực quan số tiết tự học giữa các môn, Lan nên chọn biểu đồ cột, biểu đồ hình tròn hay biểu đồ đường gấp khúc? Giải thích ngắn gọn theo SGK.'
         ]
       };
     }
@@ -1362,11 +1361,10 @@ export const buildReviewGuideFromMatrixOrExam = (params: {
       return {
         id: `prac-${idx}`,
         title: `Bài tập ${practiceExercises.length + 1} (${normalizeNfc(lessonTitle)}):`,
-        stem: 'Khi tìm kiếm tài liệu ôn tập trên Internet, Hùng thấy một đường link lạ gửi qua tin nhắn với tiêu đề "Tặng đề thi chính thức kèm đáp án, bấm vào để nhận ngay" và yêu cầu nhập mật khẩu tài khoản.',
+        stem: 'Trong lúc tìm tài liệu ôn tập trên mạng, Hùng thấy một bài viết hướng dẫn giải đề thi nhưng không ghi ngày đăng, không có tên tác giả và chứa nhiều thông tin mâu thuẫn với SGK.',
         subQuestions: [
-          'a) Hùng có nên nhấp vào đường link và nhập mật khẩu không? Vì sao?',
-          'b) Nêu 2 dấu hiệu giúp Hùng nhận biết nguồn thông tin học tập đáng tin cậy trên Internet.',
-          'c) Hùng cần làm gì để bảo vệ tài khoản học tập của mình an toàn hơn?'
+          'a) Dựa vào 4 tiêu chí đánh giá chất lượng thông tin trong SGK (tính mới, tính chính xác, tính đầy đủ, tính sử dụng được), hãy nhận xét chất lượng của bài viết trên.',
+          'b) Hùng nên làm gì để kiểm chứng và khai thác nguồn thông tin số đáng tin cậy phục vụ học tập?'
         ]
       };
     }
