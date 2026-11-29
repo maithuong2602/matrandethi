@@ -1077,7 +1077,7 @@ const extractYccdBulletsFromHtml = (html: string): string[] => {
       !/^[-+]?\s*bài\s*\d+[ab]?\s*[:.]/i.test(l)
     );
 
-  return lines.map(l => (l.startsWith('+') || l.startsWith('-')) ? l : `+ ${l}`);
+  return lines.map(l => `+ ${l.replace(/^[\s+\-–—•*]+/, '').trim()}`);
 };
 
 /**
@@ -1258,8 +1258,9 @@ export const buildReviewGuideFromMatrixOrExam = (params: {
         const reqTexts = matchedMapping.requirementIds
           .map(rid => CANONICAL_REQUIREMENTS.find(r => r.id === rid)?.text)
           .filter((t): t is string => !!t)
-          .map(t => normalizeNfc(t.trim()))
-          .map(t => (t.startsWith('+') || t.startsWith('-')) ? t : `+ ${t}`);
+          .map(t => normalizeNfc(t.trim()).replace(/^[\s+\-–—•*]+/, '').trim())
+          .filter(Boolean)
+          .map(t => `+ ${t}`);
         if (reqTexts.length > 0) {
           criteriaList = reqTexts;
         }
