@@ -4,9 +4,11 @@ import {
   detectGradeFromMatrixOrFolder, 
   getReviewGuideDefaultData, 
   buildReviewGuideFromMatrixOrExam,
+  buildReviewGuideFileName,
   generateReviewGuideHtml, 
   copyReviewGuidePlainText 
 } from '../services/reviewGuideService';
+import { buildDefaultFileName } from '../pages/ExamGenerator';
 
 describe('Review Guide Integration Tests', () => {
   it('correctly detects Grade from matrix names and folder names', () => {
@@ -96,5 +98,20 @@ describe('Review Guide Integration Tests', () => {
     expect(text).toContain('Lưu ý:');
     expect(text).toContain('Thực hiện lại các câu hỏi Củng cố');
     expect(text).toContain('------HẾT------');
+  });
+
+  it('formats filenames matching user convention for Review Guide and Exam', () => {
+    const guide8 = getReviewGuideDefaultData('8', 'giua-khi-1');
+    expect(buildReviewGuideFileName(guide8)).toBe('HƯỚNG DẪN ÔN TẬP GK1-TIN 8-2627');
+
+    const guide7Math = { ...getReviewGuideDefaultData('7', 'giua-khi-1'), subject: 'Môn: TOÁN 7' };
+    expect(buildReviewGuideFileName(guide7Math)).toBe('HƯỚNG DẪN ÔN TẬP GK1-TOÁN 7-2627');
+
+    const examName = buildDefaultFileName(
+      [{ grade: '8', lesson: 'Bài 1' }],
+      { tenKyThi: 'KIỂM TRA GIỮA KÌ I NĂM HỌC 2026-2027', monHoc: 'TIN HỌC 8' },
+      'Mai Thương'
+    );
+    expect(examName).toBe('GK1 TIN 8-26-27-THUONG');
   });
 });

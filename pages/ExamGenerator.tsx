@@ -188,7 +188,18 @@ export const buildDefaultFileName = (
         yearCode = `${String(startY).slice(-2)}-${String(startY + 1).slice(-2)}`;
     }
 
-    const teacher = (teacherName || '').trim().replace(/[^a-zA-Z0-9_\u00C0-\u024F\u1EA0-\u1EF9]/g, '');
+    const rawTeacher = (teacherName || '').trim();
+    let teacher = '';
+    if (rawTeacher) {
+        const lastToken = rawTeacher.split(/\s+/).pop() || '';
+        teacher = lastToken
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .replace(/đ/g, 'd')
+            .replace(/Đ/g, 'D')
+            .toUpperCase()
+            .replace(/[^A-Z0-9_]/g, '');
+    }
     return teacher ? `${examCode} TIN ${grade}-${yearCode}-${teacher}` : `${examCode} TIN ${grade}-${yearCode}`;
 };
 

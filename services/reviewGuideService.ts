@@ -1298,6 +1298,33 @@ export const getReviewGuideDefaultData = (grade: string | '6' | '7' | '8' | '9',
 };
 
 /**
+ * Tạo tên file chuẩn cho Hướng dẫn ôn tập
+ * Ví dụ: "HƯỚNG DẪN ÔN TẬP GK1-TIN 8-2627" hoặc "HƯỚNG DẪN ÔN TẬP CK1-TOÁN 7-2627"
+ */
+export const buildReviewGuideFileName = (guide: ReviewGuideData): string => {
+  const cleanGrade = guide.grade || '9';
+  const periodCode =
+    guide.examPeriod === 'giua-khi-1' ? 'GK1' :
+    guide.examPeriod === 'cuoi-khi-1' ? 'CK1' :
+    guide.examPeriod === 'giua-khi-2' ? 'GK2' :
+    guide.examPeriod === 'cuoi-khi-2' ? 'CK2' : 'OT';
+
+  const yearMatch = (guide.schoolYear || '').match(/(\d{4})\s*[-–]\s*(\d{4})/);
+  const shortYear = yearMatch
+    ? `${yearMatch[1].slice(-2)}${yearMatch[2].slice(-2)}`
+    : (guide.schoolYear.replace(/\D/g, '').slice(-4) || '2627');
+
+  const subjUpper = normalizeNfc(guide.subject || '').toUpperCase();
+  let subjShort = 'TIN';
+  if (subjUpper.includes('TOÁN') || subjUpper.includes('TOAN')) subjShort = 'TOÁN';
+  else if (subjUpper.includes('TIN')) subjShort = 'TIN';
+  else if (subjUpper.includes('KHTN')) subjShort = 'KHTN';
+  else if (subjUpper.includes('VĂN') || subjUpper.includes('NGỮ VĂN')) subjShort = 'NGỮ VĂN';
+
+  return `HƯỚNG DẪN ÔN TẬP ${periodCode}-${subjShort} ${cleanGrade}-${shortYear}`;
+};
+
+/**
  * Sinh mã HTML hoàn chỉnh với thiết kế chuyên nghiệp, viền thanh mảnh sắc nét,
  * không tô màu nền bảng, sẵn sàng in A4 gửi học sinh ngay lập tức.
  */
@@ -1352,7 +1379,7 @@ export const generateReviewGuideHtml = (guide: ReviewGuideData): string => {
 <html lang="vi">
 <head>
   <meta charset="UTF-8">
-  <title>${normalizeNfc(guide.examTitle)} - ${normalizeNfc(guide.subject)}</title>
+  <title>${buildReviewGuideFileName(guide)}</title>
   <style>
     @page {
       size: A4 portrait;
@@ -1507,14 +1534,8 @@ export const exportReviewGuideToWord = (guide: ReviewGuideData): void => {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   
-  // Tên file chuẩn hóa theo Khối và Kỳ thi
-  const cleanGrade = guide.grade || '9';
-  const cleanPeriod = guide.examPeriod === 'giua-khi-1' ? 'GiuaHKI' 
-    : guide.examPeriod === 'cuoi-khi-1' ? 'CuoiHKI' 
-    : guide.examPeriod === 'giua-khi-2' ? 'GiuaHKII' 
-    : guide.examPeriod === 'cuoi-khi-2' ? 'CuoiHKII' : 'OnTap';
-  
-  const fileName = `Tinhoc${cleanGrade}_OnTap${cleanPeriod}_${guide.schoolYear.replace(/\D/g, '').slice(-4) || '2627'}.doc`;
+  // Tên file chuẩn hóa theo mẫu: "HƯỚNG DẪN ÔN TẬP GK1-TIN 8-2627.doc"
+  const fileName = `${buildReviewGuideFileName(guide)}.doc`;
   
   a.href = url;
   a.download = fileName;
