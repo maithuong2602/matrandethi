@@ -1385,11 +1385,39 @@ export const buildReviewGuideFromMatrixOrExam = (params: {
     });
   }
 
-  // Nếu chưa đủ (hoặc chưa sinh đề, mới chọn Ma trận), lấy từ các bài có trong Ma trận
-  if (practiceExercises.length === 0) {
-    activeEntries.forEach((entry, idx) => {
+  // Nếu chưa đủ (hoặc chưa sinh đề, mới chọn Ma trận), CHỈ lấy từ các bài có câu Vận dụng (VD/VDC) hoặc Tự luận (TL) trong Ma trận
+  if (practiceExercises.length === 0 && matrixData) {
+    const vdLessonsFromMatrix: string[] = [];
+    if (Array.isArray(matrixData.chiTiet)) {
+      matrixData.chiTiet.forEach((d: any) => {
+        const hasVdOrTl =
+          (d.tracNghiem?.VD || 0) + (d.tracNghiem?.VDC || 0) +
+          (d.tuLuan?.NB || 0) + (d.tuLuan?.TH || 0) + (d.tuLuan?.VD || 0) + (d.tuLuan?.VDC || 0) +
+          (d.dungSai?.VD || 0) + (d.traLoiNgan?.VD || 0) > 0;
+        if (hasVdOrTl) {
+          const l = normalizeNfc(d.thongTinChung?.bai || d.thongTinChung?.noiDung || '').trim();
+          if (l) vdLessonsFromMatrix.push(l);
+        }
+      });
+    } else if (matrixData.matrix && Array.isArray(matrixData.matrix.rows)) {
+      const nfRows = matrixData.newFormatRows || {};
+      matrixData.matrix.rows.forEach((r: any[], idx: number) => {
+        const classicVdOrTl = [6, 8, 9, 10, 11, 12].some(col => (parseInt(String(r[col] || '0'), 10) || 0) > 0);
+        const nf = nfRows[idx];
+        const nfVdOrTl = nf
+          ? ((nf.mc?.VD?.count || 0) + (nf.tf?.VD?.count || 0) + (nf.sa?.VD?.count || 0) +
+             (nf.essay?.B?.count || 0) + (nf.essay?.H?.count || 0) + (nf.essay?.VD?.count || 0)) > 0
+          : false;
+        if (classicVdOrTl || nfVdOrTl) {
+          const l = normalizeNfc(String(r[3] || r[2] || '')).trim();
+          if (l) vdLessonsFromMatrix.push(l);
+        }
+      });
+    }
+
+    vdLessonsFromMatrix.forEach((lessonName, idx) => {
       if (practiceExercises.length >= 2) return;
-      const built = buildPracticeForLesson(entry.lesson, idx);
+      const built = buildPracticeForLesson(lessonName, idx);
       if (built) practiceExercises.push(built);
     });
   }
