@@ -1071,7 +1071,11 @@ const extractYccdBulletsFromHtml = (html: string): string[] => {
   const lines = text
     .split('\n')
     .map(l => l.trim())
-    .filter(l => l.length > 3 && !/^(nhận biết|thông hiểu|vận dụng|biết|hiểu)\s*:?$/i.test(l));
+    .filter(l =>
+      l.length > 3 &&
+      !/^(nhận biết|thông hiểu|vận dụng|biết|hiểu)\s*:?$/i.test(l) &&
+      !/^[-+]?\s*bài\s*\d+[ab]?\s*[:.]/i.test(l)
+    );
 
   return lines.map(l => (l.startsWith('+') || l.startsWith('-')) ? l : `+ ${l}`);
 };
@@ -1191,7 +1195,9 @@ export const buildReviewGuideFromMatrixOrExam = (params: {
       const r = mRows[idx];
       const topic = normalizeNfc(String(r[1] || 'NỘI DUNG ÔN TẬP')).trim();
       const lesson = normalizeNfc(String(r[3] || r[2] || '')).trim();
-      const yccdHtml = sRows[idx]?.[3] ? String(sRows[idx][3]) : undefined;
+      const rawSpecCol3 = sRows[idx]?.[3] ? String(sRows[idx][3]) : '';
+      const rawSpecCol4 = sRows[idx]?.[4] ? String(sRows[idx][4]) : '';
+      const yccdHtml = (/<[a-z]/i.test(rawSpecCol4) && !/<[a-z]/i.test(rawSpecCol3)) ? rawSpecCol4 : (rawSpecCol3 || rawSpecCol4);
       if (lesson && matchesExamFilter(lesson)) {
         activeEntries.push({ topic, lesson, yccdHtml });
       }
