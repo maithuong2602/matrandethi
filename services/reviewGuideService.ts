@@ -1655,18 +1655,18 @@ export const exportReviewGuideToWord = (guide: ReviewGuideData): void => {
   const topicsRowsHtml = guide.topics.map(topic => {
     const lessonsContent = topic.lessons.map(lesson => {
       const lessonTitleHtml = lesson.lessonTitle
-        ? `<p style="margin: 5pt 0 2pt 0; font-weight: bold; font-size: 12.5pt; color: #000;">${normalizeNfc(lesson.lessonTitle)}</p>`
+        ? `<p style="margin: 3pt 0 1.5pt 0; font-weight: bold; font-size: 13pt; line-height: 1.15; color: #000;">${normalizeNfc(lesson.lessonTitle)}</p>`
         : '';
       const criteriaHtml = lesson.criteria.map(crit => {
-        return `<p style="margin: 2pt 0 2pt 14pt; text-align: justify; line-height: 1.3; font-size: 12pt; color: #000;">${normalizeNfc(crit)}</p>`;
+        return `<p style="margin: 1.5pt 0 1.5pt 12pt; text-align: justify; line-height: 1.15; font-size: 13pt; color: #000;">${normalizeNfc(crit)}</p>`;
       }).join('');
       return `${lessonTitleHtml}${criteriaHtml}`;
     }).join('');
 
     return `
       <tr>
-        <td style="border: 0.75pt solid windowtext; mso-border-alt: solid windowtext .5pt; padding: 6pt 10pt; vertical-align: top;">
-          <p style="margin: 0 0 4pt 0; font-weight: bold; font-size: 12.5pt; text-transform: uppercase; color: #000;">
+        <td style="border: 0.75pt solid windowtext; mso-border-alt: solid windowtext .5pt; padding: 4pt 8pt; vertical-align: top;">
+          <p style="margin: 0 0 2pt 0; font-weight: bold; font-size: 13pt; line-height: 1.15; text-transform: uppercase; color: #000;">
             ${normalizeNfc(topic.topicTitle)}
           </p>
           ${lessonsContent}
@@ -1677,14 +1677,14 @@ export const exportReviewGuideToWord = (guide: ReviewGuideData): void => {
 
   const practiceRowHtml = (guide.practiceExercises && guide.practiceExercises.length > 0) ? `
     <tr>
-      <td style="border: 0.75pt solid windowtext; mso-border-alt: solid windowtext .5pt; padding: 6pt 10pt; vertical-align: top;">
-        <p style="margin: 0 0 4pt 0; font-weight: bold; font-size: 12.5pt; text-transform: uppercase; color: #000;">
+      <td style="border: 0.75pt solid windowtext; mso-border-alt: solid windowtext .5pt; padding: 4pt 8pt; vertical-align: top;">
+        <p style="margin: 0 0 3pt 0; font-weight: bold; font-size: 13pt; line-height: 1.15; text-transform: uppercase; color: #000;">
           PHẦN VẬN DỤNG – BÀI TẬP TỰ LUẬN THỰC HÀNH Ở NHÀ
         </p>
         ${guide.practiceExercises.map(ex => `
-          <p style="margin: 4pt 0 2pt 0; font-weight: bold; font-size: 12pt; color: #000;">${normalizeNfc(ex.title)}</p>
-          <p style="margin: 0 0 3pt 0; text-align: justify; line-height: 1.3; font-size: 12pt; color: #000;">${normalizeNfc(ex.stem)}</p>
-          ${ex.subQuestions.map(sq => `<p style="margin: 2pt 0 2pt 14pt; text-align: justify; line-height: 1.3; font-size: 12pt; color: #000;">${normalizeNfc(sq)}</p>`).join('')}
+          <p style="margin: 3pt 0 1.5pt 0; font-weight: bold; font-size: 13pt; line-height: 1.15; color: #000;">${normalizeNfc(ex.title)}</p>
+          <p style="margin: 0 0 2pt 0; text-align: justify; line-height: 1.15; font-size: 13pt; color: #000;">${normalizeNfc(ex.stem)}</p>
+          ${ex.subQuestions.map(sq => `<p style="margin: 1.5pt 0 1.5pt 12pt; text-align: justify; line-height: 1.15; font-size: 13pt; color: #000;">${normalizeNfc(sq)}</p>`).join('')}
         `).join('')}
       </td>
     </tr>
@@ -1692,27 +1692,27 @@ export const exportReviewGuideToWord = (guide: ReviewGuideData): void => {
 
   const notesRowHtml = `
     <tr>
-      <td style="border: 0.75pt solid windowtext; mso-border-alt: solid windowtext .5pt; padding: 6pt 10pt; vertical-align: top;">
-        <p style="margin: 0 0 4pt 0; font-weight: bold; text-decoration: underline; font-size: 12.5pt; color: #000;">
+      <td style="border: 0.75pt solid windowtext; mso-border-alt: solid windowtext .5pt; padding: 4pt 8pt; vertical-align: top;">
+        <p style="margin: 0 0 2pt 0; font-weight: bold; text-decoration: underline; font-size: 13pt; line-height: 1.15; color: #000;">
           Lưu ý:
         </p>
-        <p style="margin: 2pt 0 2pt 12pt; line-height: 1.3; font-size: 12pt;">
+        <p style="margin: 1.5pt 0 1.5pt 10pt; line-height: 1.15; font-size: 13pt;">
           - Thực hiện lại các câu hỏi <b>Củng cố</b> trong bài học của bài: ${normalizeNfc(guide.notes.cungCoLessons)}.
         </p>
-        <p style="margin: 2pt 0 2pt 12pt; line-height: 1.3; font-size: 12pt;">
+        <p style="margin: 1.5pt 0 1.5pt 10pt; line-height: 1.15; font-size: 13pt;">
           - Thực hiện lại các câu hỏi <b>Luyện tập</b> của bài: ${normalizeNfc(guide.notes.luyenTapLessons)}.
         </p>
-        <p style="margin: 2pt 0 4pt 12pt; line-height: 1.3; font-size: 12pt;">
+        <p style="margin: 1.5pt 0 2pt 10pt; line-height: 1.15; font-size: 13pt;">
           - ${normalizeNfc(guide.notes.sbtNote)}
         </p>
-        <p style="margin: 4pt 0 0 0; font-size: 12pt;">
+        <p style="margin: 2pt 0 0 0; line-height: 1.15; font-size: 13pt;">
           Link ôn tập trắc nghiệm: <a href="https://${guide.notes.quizLink.replace(/^https?:\/\//, '')}" style="color: #0563C1; text-decoration: underline; font-weight: bold;">${guide.notes.quizLink}</a>
         </p>
       </td>
     </tr>
   `;
 
-  // Tạo tài liệu Word chuẩn HTML với namespace Word MSO (không lồng thẻ html/body, viền đơn sắc nét)
+  // Tạo tài liệu Word chuẩn HTML với namespace Word MSO (Times New Roman 13pt, giãn dòng gọn gàng vừa 2 trang A4)
   const wordContent = `
 <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
 <head>
@@ -1730,15 +1730,16 @@ export const exportReviewGuideToWord = (guide: ReviewGuideData): void => {
   <style>
     @page Section1 {
       size: 21.0cm 29.7cm;
-      margin: 1.5cm 1.8cm 1.5cm 1.8cm;
-      mso-header-margin: 1.0cm;
-      mso-footer-margin: 1.0cm;
+      margin: 1.2cm 1.5cm 1.2cm 1.5cm;
+      mso-header-margin: 0.8cm;
+      mso-footer-margin: 0.8cm;
       mso-paper-source: 0;
     }
     div.Section1 { page: Section1; }
     body {
       font-family: 'Times New Roman', serif;
-      font-size: 12.5pt;
+      font-size: 13pt;
+      line-height: 1.15;
       color: #000000;
       margin: 0;
       padding: 0;
@@ -1756,21 +1757,21 @@ export const exportReviewGuideToWord = (guide: ReviewGuideData): void => {
 </head>
 <body>
   <div class="Section1">
-    <table border="0" cellspacing="0" cellpadding="2" style="width: 100%; border-collapse: collapse; border: none; mso-border-alt: none; margin-bottom: 10pt;">
+    <table border="0" cellspacing="0" cellpadding="2" style="width: 100%; border-collapse: collapse; border: none; mso-border-alt: none; margin-bottom: 6pt;">
       <tr>
         <td style="width: 46%; text-align: center; vertical-align: top; border: none; mso-border-alt: none;">
-          <p style="margin: 0; font-size: 12pt; text-transform: uppercase;">${normalizeNfc(guide.subDepartment)}</p>
-          <p style="margin: 2pt 0 0 0; font-size: 12.5pt; font-weight: bold; text-transform: uppercase;"><u>${normalizeNfc(guide.schoolName)}</u></p>
+          <p style="margin: 0; font-size: 12.5pt; text-transform: uppercase;">${normalizeNfc(guide.subDepartment)}</p>
+          <p style="margin: 1pt 0 0 0; font-size: 13pt; font-weight: bold; text-transform: uppercase;"><u>${normalizeNfc(guide.schoolName)}</u></p>
         </td>
         <td style="width: 54%; text-align: center; vertical-align: top; border: none; mso-border-alt: none;">
           <p style="margin: 0; font-size: 13pt; font-weight: bold; text-transform: uppercase;">${normalizeNfc(guide.examTitle)}</p>
-          <p style="margin: 2pt 0 0 0; font-size: 12pt;">${normalizeNfc(guide.schoolYear)}</p>
-          <p style="margin: 2pt 0 0 0; font-size: 12.5pt; font-weight: bold; text-transform: uppercase;">${normalizeNfc(guide.subject)}</p>
+          <p style="margin: 1pt 0 0 0; font-size: 12.5pt;">${normalizeNfc(guide.schoolYear)}</p>
+          <p style="margin: 1pt 0 0 0; font-size: 13pt; font-weight: bold; text-transform: uppercase;">${normalizeNfc(guide.subject)}</p>
         </td>
       </tr>
     </table>
 
-    <table border="1" cellspacing="0" cellpadding="6" style="width: 100%; border-collapse: collapse; border: 0.75pt solid windowtext; mso-border-alt: solid windowtext .5pt;">
+    <table border="1" cellspacing="0" cellpadding="4" style="width: 100%; border-collapse: collapse; border: 0.75pt solid windowtext; mso-border-alt: solid windowtext .5pt;">
       <tbody>
         ${topicsRowsHtml}
         ${practiceRowHtml}
@@ -1778,7 +1779,7 @@ export const exportReviewGuideToWord = (guide: ReviewGuideData): void => {
       </tbody>
     </table>
 
-    <p style="text-align: center; margin-top: 12pt; font-weight: bold; font-size: 12pt; letter-spacing: 1.5pt;">--- HẾT ---</p>
+    <p style="text-align: center; margin-top: 8pt; font-weight: bold; font-size: 13pt; letter-spacing: 1.5pt;">--- HẾT ---</p>
   </div>
 </body>
 </html>
