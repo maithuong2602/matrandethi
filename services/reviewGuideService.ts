@@ -1318,11 +1318,10 @@ export const buildReviewGuideFromMatrixOrExam = (params: {
       return {
         id: `prac-${idx}`,
         title: `Bài tập ${practiceExercises.length + 1} (${normalizeNfc(lessonTitle)}):`,
-        stem: 'Khi làm sản phẩm trình chiếu giới thiệu quê hương, Minh tìm thấy một bức ảnh đẹp trên Internet nhưng không ghi rõ tác giả. Minh dự định tải về, cắt ghép lại rồi ghi tên mình là người chụp để nộp bài.',
+        stem: 'Khi làm bài trình chiếu, Minh tải một bức ảnh đẹp trên Internet không rõ tác giả, định cắt ghép lại và ghi tên mình là người chụp.',
         subQuestions: [
-          'a) Hành động ghi tên mình là tác giả bức ảnh có đúng với đạo đức và pháp luật khi sử dụng công nghệ kĩ thuật số không? Vì sao?',
-          'b) Nếu muốn sử dụng bức ảnh đó hợp lệ, Minh cần thực hiện những bước nào để tôn trọng bản quyền?',
-          'c) Nêu 2 biểu hiện của văn hóa ứng xử văn minh khi chia sẻ sản phẩm số trên mạng.'
+          'a) Hành động ghi tên mình là tác giả bức ảnh có vi phạm đạo đức và pháp luật số không? Vì sao?',
+          'b) Minh cần làm gì để sử dụng bức ảnh đó hợp lệ và tôn trọng bản quyền?'
         ]
       };
     }
@@ -1332,12 +1331,10 @@ export const buildReviewGuideFromMatrixOrExam = (params: {
       return {
         id: `prac-${idx}`,
         title: `Bài tập ${practiceExercises.length + 1} (${normalizeNfc(lessonTitle)}):`,
-        stem: 'Để tính tiền vé vào cổng khu vui chơi: nếu tuổi nhỏ hơn 6 thì miễn phí (0 đồng); từ 6 tuổi trở lên thì giá vé là 50.000 đồng.',
+        stem: 'Để tính tiền vé vào cổng: nếu tuổi nhỏ hơn 6 thì miễn phí (0 đồng); từ 6 tuổi trở lên thì giá vé là 50.000 đồng.',
         subQuestions: [
-          'a) Xác định đầu vào (Input) và đầu ra (Output) của thuật toán trên.',
-          'b) Mô tả thuật toán bằng cách liệt kê các bước (ngôn ngữ tự nhiên) hoặc vẽ sơ đồ khối.',
-          'c) Nêu các biến cần khai báo và kiểu dữ liệu (số nguyên, số thực, xâu kí tự, lôgic) tương ứng theo SGK.',
-          'd) Cấu trúc điều khiển nào (tuần tự, rẽ nhánh hay lặp) được sử dụng để kiểm tra điều kiện tuổi?'
+          'a) Xác định đầu vào (Input), đầu ra (Output) và mô tả thuật toán bằng liệt kê các bước hoặc sơ đồ khối.',
+          'b) Nêu tên biến và kiểu dữ liệu phù hợp theo SGK để lưu giá trị tuổi.'
         ]
       };
     }
@@ -1347,11 +1344,10 @@ export const buildReviewGuideFromMatrixOrExam = (params: {
       return {
         id: `prac-${idx}`,
         title: `Bài tập ${practiceExercises.length + 1} (${normalizeNfc(lessonTitle)}):`,
-        stem: 'Lan lập bảng tính theo dõi số tiết tự học ở nhà của các môn (Toán, Ngữ văn, Tiếng Anh, Tin học) qua 4 tuần.',
+        stem: 'Lan lập bảng tính theo dõi số tiết tự học các môn (Toán, Ngữ văn, Tiếng Anh, Tin học) qua 4 tuần.',
         subQuestions: [
-          'a) Viết công thức hoặc hàm (SUM, AVERAGE, MAX, MIN) phù hợp để tính tổng số tiết tự học của từng môn.',
-          'b) Để hiển thị danh sách các môn theo thứ tự giảm dần của tổng số tiết, Lan sử dụng chức năng Sắp xếp (Sort) hay Lọc (Filter)?',
-          'c) Để so sánh trực quan số tiết tự học giữa các môn, Lan nên chọn biểu đồ cột, biểu đồ hình tròn hay biểu đồ đường gấp khúc? Giải thích ngắn gọn theo SGK.'
+          'a) Viết hàm tính tổng số tiết tự học và nêu thao tác sắp xếp các môn theo thứ tự giảm dần.',
+          'b) Nên chọn loại biểu đồ nào (cột, tròn hay đường gấp khúc) để so sánh số tiết tự học giữa các môn?'
         ]
       };
     }
@@ -1361,10 +1357,9 @@ export const buildReviewGuideFromMatrixOrExam = (params: {
       return {
         id: `prac-${idx}`,
         title: `Bài tập ${practiceExercises.length + 1} (${normalizeNfc(lessonTitle)}):`,
-        stem: 'Trong lúc tìm tài liệu ôn tập trên mạng, Hùng thấy một bài viết hướng dẫn giải đề thi nhưng không ghi ngày đăng, không có tên tác giả và chứa nhiều thông tin mâu thuẫn với SGK.',
+        stem: 'Hùng tìm thấy một bài viết ôn tập trên mạng nhưng không ghi ngày đăng, không có tên tác giả và nội dung mâu thuẫn với SGK.',
         subQuestions: [
-          'a) Dựa vào 4 tiêu chí đánh giá chất lượng thông tin trong SGK (tính mới, tính chính xác, tính đầy đủ, tính sử dụng được), hãy nhận xét chất lượng của bài viết trên.',
-          'b) Hùng nên làm gì để kiểm chứng và khai thác nguồn thông tin số đáng tin cậy phục vụ học tập?'
+          'a) Dựa vào 4 tiêu chí chất lượng thông tin trong SGK, hãy nhận xét chất lượng bài viết trên và nêu cách kiểm chứng nguồn tin đáng tin cậy.'
         ]
       };
     }
