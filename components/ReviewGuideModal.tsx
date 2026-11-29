@@ -375,6 +375,34 @@ export const ReviewGuideModal: React.FC<ReviewGuideModalProps> = ({
                   </div>
                 ))}
 
+                {/* Phần Vận dụng – Bài tập Tự luận thực hành ở nhà */}
+                {guideData.practiceExercises && guideData.practiceExercises.length > 0 && (
+                  <div className="p-3.5 bg-white">
+                    <div className="font-bold uppercase text-[12.5pt] mb-2 text-slate-900">
+                      PHẦN VẬN DỤNG – BÀI TẬP TỰ LUẬN THỰC HÀNH Ở NHÀ
+                    </div>
+                    <div className="space-y-3">
+                      {guideData.practiceExercises.map((ex, eIdx) => (
+                        <div key={ex.id || eIdx} className="text-slate-800">
+                          <div className="font-bold text-slate-900 mb-1">
+                            {normalizeNfc(ex.title)}
+                          </div>
+                          <div className="text-justify leading-normal mb-1.5">
+                            {normalizeNfc(ex.stem)}
+                          </div>
+                          <div className="space-y-1 pl-3.5">
+                            {ex.subQuestions.map((sq, sIdx) => (
+                              <div key={sIdx} className="text-justify leading-normal">
+                                {normalizeNfc(sq)}
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
                 {/* Hàng Lưu ý */}
                 <div className="p-3.5 bg-white">
                   <div className="font-bold underline mb-1.5 text-slate-900">Lưu ý:</div>

@@ -19,6 +19,13 @@ export interface ReviewTopicItem {
 
 export type ExamPeriodType = 'giua-khi-1' | 'cuoi-khi-1' | 'giua-khi-2' | 'cuoi-khi-2' | 'custom';
 
+export interface ReviewPracticeExercise {
+  id: string;
+  title: string;
+  stem: string;
+  subQuestions: string[];
+}
+
 export interface ReviewGuideData {
   subDepartment: string; // "UBND PHƯỜNG HẢI CHÂU" hoặc "PHÒNG GD&ĐT QUẬN HẢI CHÂU"
   schoolName: string;    // "TRƯỜNG THCS LÊ HỒNG PHONG"
@@ -28,6 +35,7 @@ export interface ReviewGuideData {
   grade: '6' | '7' | '8' | '9';
   examPeriod: ExamPeriodType;
   topics: ReviewTopicItem[];
+  practiceExercises?: ReviewPracticeExercise[];
   notes: {
     cungCoLessons: string;   // "1, 2, 3, 17"
     luyenTapLessons: string; // "1, 2, 3, 17"
@@ -1298,9 +1306,98 @@ export const buildReviewGuideFromMatrixOrExam = (params: {
     ? activeLessonBadges.join(', ')
     : activeEntries.map(e => e.lesson).join(', ');
 
+  // Tạo Bài tập Tự luận Vận dụng thực hành ở nhà dựa trên các câu Tự luận / Vận dụng thực tế trong đề thi hoặc ma trận
+  const practiceExercises: ReviewPracticeExercise[] = [];
+  const seenPracticeThemes = new Set<string>();
+
+  const buildPracticeForLesson = (lessonTitle: string, idx: number): ReviewPracticeExercise | null => {
+    const lower = normalizeNfc(lessonTitle).toLowerCase();
+    if (lower.includes('đạo đức') || lower.includes('văn hóa') || lower.includes('bản quyền') || lower.includes('pháp luật')) {
+      if (seenPracticeThemes.has('ethics')) return null;
+      seenPracticeThemes.add('ethics');
+      return {
+        id: `prac-${idx}`,
+        title: `Bài tập ${practiceExercises.length + 1} (${normalizeNfc(lessonTitle)}):`,
+        stem: 'Trong quá trình làm bài thuyết trình nhóm, Minh tìm thấy một bài viết và bộ ảnh minh họa rất hay trên trang web của một tác giả khác. Minh dự định tải về, chỉnh sửa lại đôi chút rồi đăng lên trang cá nhân với tên tác giả là mình.',
+        subQuestions: [
+          'a) Trước khi sử dụng bài viết và bộ ảnh của người khác, Minh cần thực hiện việc gì?',
+          'b) Nếu được phép sử dụng, Minh cần ghi chú thích nguồn như thế nào cho đúng quy định?',
+          'c) Việc Minh tự ý nhận sản phẩm đó là của mình vi phạm nguyên tắc đạo đức, pháp luật nào?',
+          'd) Nếu không được tác giả đồng ý, Minh nên xử lý như thế nào để vẫn hoàn thành bài thuyết trình?'
+        ]
+      };
+    }
+    if (lower.includes('thuật toán') || lower.includes('chương trình') || lower.includes('biến') || lower.includes('biểu diễn dữ liệu') || lower.includes('điều khiển') || lower.includes('lặp') || lower.includes('rẽ nhánh')) {
+      if (seenPracticeThemes.has('algo')) return null;
+      seenPracticeThemes.add('algo');
+      return {
+        id: `prac-${idx}`,
+        title: `Bài tập ${practiceExercises.length + 1} (${normalizeNfc(lessonTitle)}):`,
+        stem: 'Một cửa hàng văn phòng phẩm áp dụng khuyến mãi: nếu tổng hóa đơn từ 200.000 đồng trở lên thì được giảm 10% tổng tiền; ngược lại thì giữ nguyên giá.',
+        subQuestions: [
+          'a) Xác định đầu vào (Input) và đầu ra (Output) của bài toán trên.',
+          'b) Mô tả thuật toán tính số tiền khách hàng phải trả bằng ngôn ngữ tự nhiên hoặc sơ đồ khối.',
+          'c) Nêu tên các biến cần dùng và kiểu dữ liệu phù hợp cho từng biến.',
+          'd) Nếu khách hàng mua hết 250.000 đồng thì số tiền phải trả là bao nhiêu?'
+        ]
+      };
+    }
+    if (lower.includes('bảng tính') || lower.includes('trực quan') || lower.includes('biểu đồ') || lower.includes('lọc') || lower.includes('sắp xếp') || lower.includes('công thức') || lower.includes('hàm')) {
+      if (seenPracticeThemes.has('sheet')) return null;
+      seenPracticeThemes.add('sheet');
+      return {
+        id: `prac-${idx}`,
+        title: `Bài tập ${practiceExercises.length + 1} (${normalizeNfc(lessonTitle)}):`,
+        stem: 'Lan lập một bảng tính theo dõi thời gian tự học các môn (Toán, Ngữ văn, Tiếng Anh, Tin học) trong 4 tuần của tháng.',
+        subQuestions: [
+          'a) Để tính tổng số giờ tự học của từng môn trong cả tháng, Lan nên sử dụng hàm nào?',
+          'b) Để biết môn nào có thời gian tự học nhiều nhất, Lan cần thực hiện thao tác gì trên bảng tính?',
+          'c) Nếu muốn so sánh trực quan tỉ lệ phần trăm thời gian học giữa các môn, Lan nên chọn loại biểu đồ nào? Vì sao?'
+        ]
+      };
+    }
+    if (lower.includes('thông tin') || lower.includes('khai thác') || lower.includes('tìm kiếm') || lower.includes('an toàn') || lower.includes('mạng')) {
+      if (seenPracticeThemes.has('info')) return null;
+      seenPracticeThemes.add('info');
+      return {
+        id: `prac-${idx}`,
+        title: `Bài tập ${practiceExercises.length + 1} (${normalizeNfc(lessonTitle)}):`,
+        stem: 'Khi tìm kiếm tài liệu ôn tập trên Internet, Hùng thấy một đường link lạ gửi qua tin nhắn với tiêu đề "Tặng đề thi chính thức kèm đáp án, bấm vào để nhận ngay" và yêu cầu nhập mật khẩu tài khoản.',
+        subQuestions: [
+          'a) Hùng có nên nhấp vào đường link và nhập mật khẩu không? Vì sao?',
+          'b) Nêu 2 dấu hiệu giúp Hùng nhận biết nguồn thông tin học tập đáng tin cậy trên Internet.',
+          'c) Hùng cần làm gì để bảo vệ tài khoản học tập của mình an toàn hơn?'
+        ]
+      };
+    }
+    return null;
+  };
+
+  // Ưu tiên lấy từ các câu Tự luận / Vận dụng thực tế trong đề thi đã sinh
+  if (Array.isArray(examQuestions) && examQuestions.length > 0) {
+    const vdQuestions = examQuestions.filter(
+      q => q?.category === 'essay' || q?.level === 'VD' || q?.level === 'VDC'
+    );
+    vdQuestions.forEach((q, idx) => {
+      if (practiceExercises.length >= 2) return;
+      const built = buildPracticeForLesson(String(q?.lesson || ''), idx);
+      if (built) practiceExercises.push(built);
+    });
+  }
+
+  // Nếu chưa đủ (hoặc chưa sinh đề, mới chọn Ma trận), lấy từ các bài có trong Ma trận
+  if (practiceExercises.length === 0) {
+    activeEntries.forEach((entry, idx) => {
+      if (practiceExercises.length >= 2) return;
+      const built = buildPracticeForLesson(entry.lesson, idx);
+      if (built) practiceExercises.push(built);
+    });
+  }
+
   return {
     ...baseGuide,
     topics: dynamicTopics,
+    practiceExercises: practiceExercises.length > 0 ? practiceExercises : undefined,
     notes: {
       ...baseGuide.notes,
       cungCoLessons: lessonNumListStr,
@@ -1381,6 +1478,23 @@ export const generateReviewGuideHtml = (guide: ReviewGuideData): string => {
       </tr>
     `;
   }).join('');
+
+  const practiceRowHtml = (guide.practiceExercises && guide.practiceExercises.length > 0) ? `
+    <tr>
+      <td style="border: 0.75pt solid #334155; padding: 8pt 12pt; vertical-align: top;">
+        <div style="font-weight: bold; font-size: 12.5pt; margin-bottom: 6pt; text-transform: uppercase; color: #000;">
+          PHẦN VẬN DỤNG – BÀI TẬP TỰ LUẬN THỰC HÀNH Ở NHÀ
+        </div>
+        ${guide.practiceExercises.map(ex => `
+          <div style="margin-bottom: 8pt;">
+            <div style="font-weight: bold; margin-bottom: 3pt;">${normalizeNfc(ex.title)}</div>
+            <div style="text-align: justify; margin-bottom: 4pt; line-height: 1.4;">${normalizeNfc(ex.stem)}</div>
+            ${ex.subQuestions.map(sq => `<div style="margin-left: 14pt; margin-bottom: 3pt; text-align: justify; line-height: 1.4;">${normalizeNfc(sq)}</div>`).join('')}
+          </div>
+        `).join('')}
+      </td>
+    </tr>
+  ` : '';
 
   const notesRowHtml = `
     <tr>
@@ -1492,6 +1606,7 @@ export const generateReviewGuideHtml = (guide: ReviewGuideData): string => {
   <table class="content-table">
     <tbody>
       ${topicsRowsHtml}
+      ${practiceRowHtml}
       ${notesRowHtml}
     </tbody>
   </table>
