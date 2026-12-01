@@ -38,7 +38,9 @@ interface NewFormatCellEditorProps {
     initialCount: number;
     initialCompetency: string;
     initialPoint: number;
-    onSave: (newCount: number, newCompetency: string, newPoint: number) => void;
+    availableCriteria?: string[];
+    initialCriteria?: string[];
+    onSave: (newCount: number, newCompetency: string, newPoint: number, newCriteria?: string[]) => void;
     onCancel: () => void;
 }
 
@@ -46,6 +48,8 @@ const NewFormatCellEditor: React.FC<NewFormatCellEditorProps> = ({
     initialCount,
     initialCompetency,
     initialPoint,
+    availableCriteria = [],
+    initialCriteria = [],
     onSave,
     onCancel
 }) => {
@@ -54,6 +58,7 @@ const NewFormatCellEditor: React.FC<NewFormatCellEditorProps> = ({
     const [selectedNLs, setSelectedNLs] = useState<string[]>(
         initialCompetency ? initialCompetency.split(',').map(s => s.trim()).filter(Boolean) : ['NLa']
     );
+    const [selectedCriteria, setSelectedCriteria] = useState<string[]>(initialCriteria || []);
     const containerRef = useRef<HTMLDivElement>(null);
 
     const toggleNL = (code: string) => {
@@ -65,12 +70,18 @@ const NewFormatCellEditor: React.FC<NewFormatCellEditorProps> = ({
         });
     };
 
+    const toggleCriterion = (crit: string) => {
+        setSelectedCriteria(prev =>
+            prev.includes(crit) ? prev.filter(c => c !== crit) : [...prev, crit]
+        );
+    };
+
     const handleSave = () => {
         const parsedCount = parseInt(count, 10);
         const finalCount = isNaN(parsedCount) || parsedCount < 0 ? 0 : parsedCount;
         const parsedPoint = parseFloat(point.replace(',', '.'));
         const finalPoint = isNaN(parsedPoint) || parsedPoint < 0 ? initialPoint : parsedPoint;
-        onSave(finalCount, selectedNLs.join(', ') || 'NLa', finalPoint);
+        onSave(finalCount, selectedNLs.join(', ') || 'NLa', finalPoint, selectedCriteria.length > 0 ? selectedCriteria : undefined);
     };
 
     const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -96,12 +107,12 @@ const NewFormatCellEditor: React.FC<NewFormatCellEditorProps> = ({
             clearTimeout(timer);
             document.removeEventListener('mousedown', handleClickOutside);
         };
-    }, [count, point, selectedNLs]);
+    }, [count, point, selectedNLs, selectedCriteria]);
 
     return (
         <div
             ref={containerRef}
-            className="flex flex-col gap-2 p-2.5 bg-white shadow-2xl rounded-xl border-2 border-indigo-500 z-40 min-w-[215px] text-left"
+            className="flex flex-col gap-2 p-2.5 bg-white shadow-2xl rounded-xl border-2 border-indigo-500 z-40 min-w-[240px] max-w-[300px] text-left"
             onClick={(e) => e.stopPropagation()}
         >
             <div className="flex items-center justify-between gap-2">
@@ -155,6 +166,46 @@ const NewFormatCellEditor: React.FC<NewFormatCellEditorProps> = ({
                     })}
                 </div>
             </div>
+
+            {availableCriteria.length > 0 && (
+                <div className="border-t border-gray-100 pt-1.5">
+                    <div className="text-[11px] font-bold text-gray-600 mb-1 flex items-center justify-between">
+                        <span>Chọn tiêu chí (YCCĐ):</span>
+                        {selectedCriteria.length > 0 && (
+                            <button
+                                type="button"
+                                onClick={() => setSelectedCriteria([])}
+                                className="text-[10px] text-indigo-600 hover:underline font-medium cursor-pointer"
+                            >
+                                Mặc định
+                            </button>
+                        )}
+                    </div>
+                    <div className="max-h-28 overflow-y-auto space-y-1 pr-0.5">
+                        {availableCriteria.map((crit, idx) => {
+                            const checked = selectedCriteria.includes(crit);
+                            return (
+                                <label
+                                    key={idx}
+                                    className={`flex items-start gap-1.5 p-1 rounded border text-[10.5px] leading-snug cursor-pointer transition-colors ${
+                                        checked
+                                            ? 'bg-indigo-50 border-indigo-300 text-indigo-950 font-medium'
+                                            : 'bg-slate-50/70 border-slate-200 text-slate-700 hover:bg-slate-100'
+                                    }`}
+                                >
+                                    <input
+                                        type="checkbox"
+                                        checked={checked}
+                                        onChange={() => toggleCriterion(crit)}
+                                        className="mt-0.5 w-3 h-3 rounded text-indigo-600 shrink-0 cursor-pointer"
+                                    />
+                                    <span className="line-clamp-2">{crit}</span>
+                                </label>
+                            );
+                        })}
+                    </div>
+                </div>
+            )}
 
             <div className="flex items-center gap-1.5 w-full pt-1">
                 <button
@@ -487,6 +538,24 @@ const MatrixView: React.FC<MatrixViewProps> = ({ data, onUpdateMatrix, onDeleteR
         return getRowPointsTL(rIdx);
     };
 
+    const getAvailableCriteriaForRowLevel = (rIdx: number, lvlKey: 'B' | 'H' | 'VD'): string[] => {
+        const specRow = data.specifications?.rows?.[rIdx];
+        const reqHtml = String(specRow?.[3] || '');
+        if (!reqHtml) return [];
+        const sections = parseYccdSections(reqHtml);
+        const targetLvlCode = lvlKey === 'B' ? 'NB' : lvlKey === 'H' ? 'TH' : 'VD';
+        const matched = sections
+            .filter(sec => {
+                const code = getLevelCodeFromTitle(sec.levelTitle);
+                return code === targetLvlCode || (targetLvlCode === 'VD' && code === 'VDC');
+            })
+            .flatMap(sec => sec.items.map(it => it.text.trim()))
+            .filter(Boolean);
+        if (matched.length > 0) return matched;
+        // Fallback: trả về toàn bộ YCCĐ của dòng để giáo viên tự do chọn
+        return sections.flatMap(sec => sec.items.map(it => it.text.trim())).filter(Boolean);
+    };
+
     const handleNewFormatCellSave = (
         rowIndex: number,
         part: 'mc' | 'tf' | 'sa' | 'essay',
@@ -494,6 +563,7 @@ const MatrixView: React.FC<MatrixViewProps> = ({ data, onUpdateMatrix, onDeleteR
         newCount: number,
         newCompetency: string,
         newPoint?: number,
+        newCriteria?: string[],
         subRowId?: string,
         defaultSubRowIdForLevel?: string
     ) => {
@@ -508,6 +578,7 @@ const MatrixView: React.FC<MatrixViewProps> = ({ data, onUpdateMatrix, onDeleteR
         const fallbackNL = getDefaultCompetencyForTopic(String(newData.matrix.rows[rowIndex]?.[1] || ''), String(newData.matrix.rows[rowIndex]?.[2] || ''));
         const suffix = `_${part}_${level}`;
         const cellPointsProp = newPoint !== undefined && !isNaN(newPoint) ? { points: newPoint } : {};
+        const cellCriteriaProp = newCriteria && newCriteria.length > 0 ? { criteria: newCriteria } : {};
 
         if (subRowId) {
             if (!rowCfg.subRowCells) rowCfg.subRowCells = {};
@@ -518,7 +589,8 @@ const MatrixView: React.FC<MatrixViewProps> = ({ data, onUpdateMatrix, onDeleteR
                 rowCfg[part][level] = {
                     count: newCount,
                     competency: newCompetency || fallbackNL,
-                    ...cellPointsProp
+                    ...cellPointsProp,
+                    ...cellCriteriaProp
                 };
             } else {
                 // Lưu riêng trên dòng YCCĐ / mức độ được chọn và cộng tổng lên Ma trận
@@ -527,7 +599,8 @@ const MatrixView: React.FC<MatrixViewProps> = ({ data, onUpdateMatrix, onDeleteR
                     rowCfg.subRowCells[cellKey] = {
                         count: newCount,
                         competency: newCompetency || fallbackNL,
-                        ...cellPointsProp
+                        ...cellPointsProp,
+                        ...cellCriteriaProp
                     };
                 } else {
                     delete rowCfg.subRowCells[cellKey];
@@ -539,7 +612,8 @@ const MatrixView: React.FC<MatrixViewProps> = ({ data, onUpdateMatrix, onDeleteR
                 rowCfg[part][level] = {
                     count: sumSubCounts,
                     competency: firstActiveNL,
-                    ...cellPointsProp
+                    ...cellPointsProp,
+                    ...cellCriteriaProp
                 };
             }
         } else {
@@ -552,7 +626,8 @@ const MatrixView: React.FC<MatrixViewProps> = ({ data, onUpdateMatrix, onDeleteR
             rowCfg[part][level] = {
                 count: newCount,
                 competency: newCompetency || fallbackNL,
-                ...cellPointsProp
+                ...cellPointsProp,
+                ...cellCriteriaProp
             };
         }
 
@@ -1763,14 +1838,17 @@ const MatrixView: React.FC<MatrixViewProps> = ({ data, onUpdateMatrix, onDeleteR
                                                         initialCount={rowCfg[partKey][lvlKey]?.count || 0}
                                                         initialCompetency={cNL}
                                                         initialPoint={getCellPoint(rowCfg[partKey][lvlKey], partKey, rowIndex)}
-                                                        onSave={(newC, newNL, newPt) =>
+                                                        availableCriteria={getAvailableCriteriaForRowLevel(rowIndex, lvlKey)}
+                                                        initialCriteria={rowCfg[partKey][lvlKey]?.criteria}
+                                                        onSave={(newC, newNL, newPt, newCrit) =>
                                                             handleNewFormatCellSave(
                                                                 rowIndex,
                                                                 partKey,
                                                                 lvlKey,
                                                                 newC,
                                                                 newNL,
-                                                                newPt
+                                                                newPt,
+                                                                newCrit
                                                             )
                                                         }
                                                         onCancel={() => setEditingNewCell(null)}
@@ -2135,7 +2213,9 @@ const MatrixView: React.FC<MatrixViewProps> = ({ data, onUpdateMatrix, onDeleteR
                                                 initialCount={cCount}
                                                 initialCompetency={cNL}
                                                 initialPoint={getCellPoint(cell, partKey, rowIndex)}
-                                                onSave={(newC, newNL, newPt) => handleNewFormatCellSave(rowIndex, partKey, lvlKey, newC, newNL, newPt)}
+                                                availableCriteria={getAvailableCriteriaForRowLevel(rowIndex, lvlKey)}
+                                                initialCriteria={cell?.criteria}
+                                                onSave={(newC, newNL, newPt, newCrit) => handleNewFormatCellSave(rowIndex, partKey, lvlKey, newC, newNL, newPt, newCrit)}
                                                 onCancel={() => setEditingNewCell(null)}
                                             />
                                         ) : (
@@ -2567,7 +2647,9 @@ const MatrixView: React.FC<MatrixViewProps> = ({ data, onUpdateMatrix, onDeleteR
                                                                                     initialCount={cCount}
                                                                                     initialCompetency={cNL}
                                                                                     initialPoint={getCellPoint(cell, partKey, item.index)}
-                                                                                    onSave={(newC, newNL, newPt) => handleNewFormatCellSave(item.index, partKey, lvlKey, newC, newNL, newPt)}
+                                                                                    availableCriteria={getAvailableCriteriaForRowLevel(item.index, lvlKey)}
+                                                                                    initialCriteria={cell?.criteria}
+                                                                                    onSave={(newC, newNL, newPt, newCrit) => handleNewFormatCellSave(item.index, partKey, lvlKey, newC, newNL, newPt, newCrit)}
                                                                                     onCancel={() => setEditingNewCell(null)}
                                                                                 />
                                                                             ) : (
@@ -2582,6 +2664,14 @@ const MatrixView: React.FC<MatrixViewProps> = ({ data, onUpdateMatrix, onDeleteR
                                                                                             {cell?.points !== undefined && (
                                                                                                 <span className="text-[10px] font-semibold text-indigo-700 leading-none mt-0.5">
                                                                                                     ({cell.points}đ)
+                                                                                                </span>
+                                                                                            )}
+                                                                                            {cell?.criteria && cell.criteria.length > 0 && (
+                                                                                                <span
+                                                                                                    className="text-[9.5px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded px-1 leading-tight mt-0.5"
+                                                                                                    title={`Tiêu chí đã chọn:\n${cell.criteria.join('\n')}`}
+                                                                                                >
+                                                                                                    {cell.criteria.length} TC
                                                                                                 </span>
                                                                                             )}
                                                                                         </>

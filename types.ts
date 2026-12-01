@@ -142,6 +142,7 @@ export interface NewMatrixFormatCell {
   count: number;
   competency?: string; // e.g., 'NLa', 'NLc'
   points?: number;     // Điểm số tùy chỉnh cho mỗi câu/lệnh hỏi trong ô này
+  criteria?: string[]; // Danh sách tiêu chí YCCĐ được giáo viên chọn linh hoạt cho ô này
 }
 
 export interface NewMatrixFormatRowConfig {

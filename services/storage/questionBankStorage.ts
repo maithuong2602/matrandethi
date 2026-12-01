@@ -4,6 +4,7 @@ import {
   executeQuestionBankMigrationV1ToV2, 
   migrateQuestionToV2 
 } from '../migration/questionBankCanonicalMigration';
+import { idbSet, pruneOldLocalStorageBackups } from './indexedDbStorage';
 
 export const QUESTION_BANK_STORAGE_KEY = 'matrandethi_question_bank';
 export const CURRENT_SCHEMA_VERSION = 2;
@@ -293,6 +294,9 @@ export const saveQuestionBank = (
     }
   };
 
+  // Luôn lưu song song bản đầy đủ vào IndexedDB (hàng trăm MB, chống mất dữ liệu khi nhiều câu hỏi)
+  void idbSet(QUESTION_BANK_STORAGE_KEY, payload);
+
   try {
     const serialized = JSON.stringify(payload);
     window.localStorage.setItem(QUESTION_BANK_STORAGE_KEY, serialized);
@@ -302,10 +306,21 @@ export const saveQuestionBank = (
     return { success: true };
   } catch (error: any) {
     if (error?.name === 'QuotaExceededError' || error?.code === 22 || error?.number === -2147024882) {
+      // Thử dọn dẹp các snapshot cũ thừa trong localStorage rồi ghi lại 1 lần
+      const pruned = pruneOldLocalStorageBackups();
+      if (pruned > 0) {
+        try {
+          window.localStorage.setItem(QUESTION_BANK_STORAGE_KEY, JSON.stringify(payload));
+          if (options?.force) isStorageQuarantined = false;
+          return { success: true };
+        } catch {
+          // vẫn đầy -> rơi xuống báo lỗi
+        }
+      }
       console.error('[QuestionBankStorage] Tràn bộ nhớ lưu trữ localStorage (QuotaExceededError).');
       return {
         success: false,
-        error: 'Bộ nhớ trình duyệt đã đầy (QuotaExceededError). Vui lòng xóa bớt câu hỏi hoặc xuất file sao lưu trước khi tiếp tục.'
+        error: 'Bộ nhớ trình duyệt đã đầy (QuotaExceededError). Dữ liệu đã được sao lưu sang IndexedDB; vui lòng xuất file sao lưu hoặc kết nối Supabase.'
       };
     }
 

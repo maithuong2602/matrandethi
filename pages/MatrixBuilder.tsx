@@ -10,6 +10,7 @@ import { FileSystemItem, DraggedItemInfo, ToastState, AvailableCounts, ImportedM
 import { PREDEFINED_FOLDERS as predefinedFoldersByGrade, REQUIREMENTS_DATA as requirementsData, getDefaultCompetencyForTopic, createEmptyNewFormatRow } from '../data/matrixConstants';
 import { getRequirementsHtml, generatePrintHTML } from '../utils';
 import { loadQuestionBank } from '../services/storage/questionBankStorage';
+import { saveMatrixFileSystemSafe, idbGet } from '../services/storage/indexedDbStorage';
 import { CANONICAL_REQUIREMENTS, KNTT_LESSON_MAPPINGS } from '../data/curriculum/index';
 import { syncSpecHtmlWithCustomStore, CUSTOM_CRITERIA_STORAGE_KEY, isQuestionCriteriaValidForLesson, filterQuestionsByActiveCriteria, purgeInvalidQuestionsAndResync, loadCustomCriteriaStore, GradeCriteriaMap, detectGradeFromLessonOrContext, buildSpecHtmlFromQuestionPool, parseYccdSections, serializeYccdSections, getLevelCodeFromTitle } from '../services/criteriaService';
 
@@ -541,42 +542,63 @@ const MatrixBuilder: React.FC = () => {
             }
         };
 
-        const reloadFs = () => {
-            const saved = localStorage.getItem('matrixFileSystem');
-            if (saved) {
+        const reloadFs = async () => {
+            let parsed: any = null;
+            try {
+                const idbData = await idbGet<any>('matrixFileSystem');
+                if (idbData && Array.isArray(idbData.children) && idbData.children.length > 0) {
+                    parsed = idbData;
+                }
+            } catch {
+                // fallback to localStorage
+            }
+            if (!parsed) {
+                const saved = localStorage.getItem('matrixFileSystem');
+                if (saved) {
+                    try {
+                        parsed = JSON.parse(saved);
+                    } catch (e) {
+                        console.error("Failed to load file system", e);
+                    }
+                }
+            }
+            if (parsed) {
                 try {
-                    const parsed = JSON.parse(saved);
                     const customStore = loadCustomCriteriaStore();
                     const bankRes = loadQuestionBank();
                     const validBankQs = filterQuestionsByActiveCriteria(bankRes.data || [], undefined, undefined, customStore).valid;
                     syncTreeWithCustomCriteria(parsed, customStore, validBankQs);
                     setFileSystem(parsed);
                 } catch (e) {
-                    console.error("Failed to load file system", e);
+                    console.error("Failed to sync file system", e);
                 }
             }
         };
 
-        reloadFs();
+        void reloadFs();
 
         const handleStorage = (e: StorageEvent) => {
             if (e.key === 'matrixFileSystem' || e.key === CUSTOM_CRITERIA_STORAGE_KEY) {
-                reloadFs();
+                void reloadFs();
             }
         };
 
+        const handleCustomReload = () => { void reloadFs(); };
+
         window.addEventListener('storage', handleStorage);
-        window.addEventListener('matrix_filesystem_updated', reloadFs);
-        window.addEventListener('criteria_updated', reloadFs);
+        window.addEventListener('matrix_filesystem_updated', handleCustomReload);
+        window.addEventListener('criteria_updated', handleCustomReload);
         return () => {
             window.removeEventListener('storage', handleStorage);
-            window.removeEventListener('matrix_filesystem_updated', reloadFs);
-            window.removeEventListener('criteria_updated', reloadFs);
+            window.removeEventListener('matrix_filesystem_updated', handleCustomReload);
+            window.removeEventListener('criteria_updated', handleCustomReload);
         };
     }, []);
 
     useEffect(() => {
-        localStorage.setItem('matrixFileSystem', JSON.stringify(fileSystem));
+        if (fileSystem && Array.isArray(fileSystem.children) && fileSystem.children.length > 0) {
+            saveMatrixFileSystemSafe(fileSystem);
+        }
     }, [fileSystem]);
 
     const findDirectory = (path: string[], root = fileSystem): FileSystemItem | null => {

@@ -1705,6 +1705,8 @@ const ExamGenerator: React.FC = () => {
             const tier3: BankQuestion[] = [];
             const tier4: BankQuestion[] = [];
 
+            const isStrict4Part = importedMatrix?.thongTinChung?.matrixFormat === 'new_4part' && !!preferredQuestionType;
+
             rowPool.forEach(q => {
                 const lvlOk = isLevelMatch(q.level, level);
                 const catOk = q.category === category;
@@ -1715,11 +1717,11 @@ const ExamGenerator: React.FC = () => {
 
                 if (lvlOk && typeOk) {
                     tier1.push(q);
-                } else if (lvlOk && catOk) {
+                } else if (!isStrict4Part && lvlOk && catOk) {
                     tier2.push(q);
                 } else if (typeOk) {
                     tier3.push(q);
-                } else if (catOk) {
+                } else if (!isStrict4Part && catOk) {
                     tier4.push(q);
                 }
             });
