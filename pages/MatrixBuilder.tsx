@@ -11,6 +11,7 @@ import { PREDEFINED_FOLDERS as predefinedFoldersByGrade, REQUIREMENTS_DATA as re
 import { getRequirementsHtml, generatePrintHTML } from '../utils';
 import { loadQuestionBank } from '../services/storage/questionBankStorage';
 import { saveMatrixFileSystemSafe, idbGet } from '../services/storage/indexedDbStorage';
+import { downloadMatrixAndSpecDocx } from '../services/docxExportService';
 import { CANONICAL_REQUIREMENTS, KNTT_LESSON_MAPPINGS } from '../data/curriculum/index';
 import { syncSpecHtmlWithCustomStore, CUSTOM_CRITERIA_STORAGE_KEY, isQuestionCriteriaValidForLesson, filterQuestionsByActiveCriteria, purgeInvalidQuestionsAndResync, loadCustomCriteriaStore, GradeCriteriaMap, detectGradeFromLessonOrContext, buildSpecHtmlFromQuestionPool, parseYccdSections, serializeYccdSections, getLevelCodeFromTitle } from '../services/criteriaService';
 
@@ -2601,6 +2602,18 @@ const MatrixBuilder: React.FC = () => {
                              </button>
                              <button onClick={handlePrint} className="flex items-center gap-2 bg-blue-500 hover:bg-blue-600 text-white font-semibold py-2 px-4 rounded-lg shadow-sm transition-all">
                                 <Printer size={18} /> Tải file Word
+                             </button>
+                             <button
+                                onClick={async () => {
+                                    if (currentDirectory?.matrixData) {
+                                        await downloadMatrixAndSpecDocx(currentDirectory.matrixData, currentDirectory.name);
+                                        showToast('Đã xuất tệp Ma trận & Bản đặc tả (.docx) chuẩn A4 Ngang!', 'success');
+                                    }
+                                }}
+                                className="flex items-center gap-2 bg-sky-700 hover:bg-sky-800 text-white font-semibold py-2 px-4 rounded-lg shadow-sm transition-all cursor-pointer"
+                                title="Xuất file Word .docx gốc khổ A4 Ngang chuẩn Công văn 7991 (16 cột Ma trận + 13 cột Đặc tả, không tô nền, không lặp tiêu đề)"
+                             >
+                                <FileText size={18} /> Xuất .docx (CV 7991)
                              </button>
                              <button 
                                 onClick={() => handleOpenReviewGuide(currentDirectory)} 

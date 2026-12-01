@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { ReviewGuideModal } from '../components/ReviewGuideModal';
 import { detectExamPeriodFromContext, ExamPeriodType } from '../services/reviewGuideService';
+import { downloadExamAndKeyDocx } from '../services/docxExportService';
 import { ExerciseQuestion, ImportedMatrixData, ExamVariant, ExamReviewResult, SavedExamDossier, QuestionSubtype, getQuestionSubtype, getQuestionSubtypeLabel } from '../types';
 import {
     generateExamWordHtml,
@@ -3525,6 +3526,24 @@ const ExamGenerator: React.FC = () => {
                                         className="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-2xs transition-all cursor-pointer"
                                     >
                                         <Download size={14} /> Xuất Đề Chính Thức (.doc)
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        onClick={async () => {
+                                            const currentActiveQuestions = reviewTab === 'hskt' ? activeHsktQuestions : activeQuestions;
+                                            const baseName = (customFileName || buildDefaultFileName(currentActiveQuestions, headerInfo, teacherName, importedMatrix)).trim();
+                                            await downloadExamAndKeyDocx(
+                                                currentActiveQuestions,
+                                                { ...headerInfo, maDe: activeVariantCode, isHsktExam: reviewTab === 'hskt' },
+                                                baseName
+                                            );
+                                            showNotice(`Đã xuất tệp ${baseName}.docx chuẩn OOXML (A4 Đứng, 2 Section)!`);
+                                        }}
+                                        className="px-3.5 py-1.5 bg-blue-700 hover:bg-blue-800 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-2xs transition-all cursor-pointer"
+                                        title="Xuất file Word .docx gốc chuẩn Công văn 7991 (Đề 3 trang + HDC 1 trang, Times New Roman 13pt)"
+                                    >
+                                        <FileText size={14} /> Xuất .docx (CV 7991)
                                     </button>
 
                                     <button
