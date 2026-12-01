@@ -11,6 +11,7 @@ import { PREDEFINED_FOLDERS as predefinedFoldersByGrade, REQUIREMENTS_DATA as re
 import { getRequirementsHtml, generatePrintHTML } from '../utils';
 import { loadQuestionBank } from '../services/storage/questionBankStorage';
 import { saveMatrixFileSystemSafe, idbGet } from '../services/storage/indexedDbStorage';
+import { scheduleAutoCloudSync } from '../services/database/dbService';
 import { downloadMatrixAndSpecDocx } from '../services/docxExportService';
 import { CANONICAL_REQUIREMENTS, KNTT_LESSON_MAPPINGS } from '../data/curriculum/index';
 import { syncSpecHtmlWithCustomStore, CUSTOM_CRITERIA_STORAGE_KEY, isQuestionCriteriaValidForLesson, filterQuestionsByActiveCriteria, purgeInvalidQuestionsAndResync, loadCustomCriteriaStore, GradeCriteriaMap, detectGradeFromLessonOrContext, buildSpecHtmlFromQuestionPool, parseYccdSections, serializeYccdSections, getLevelCodeFromTitle } from '../services/criteriaService';
@@ -599,6 +600,7 @@ const MatrixBuilder: React.FC = () => {
     useEffect(() => {
         if (fileSystem && Array.isArray(fileSystem.children) && fileSystem.children.length > 0) {
             saveMatrixFileSystemSafe(fileSystem);
+            scheduleAutoCloudSync();
         }
     }, [fileSystem]);
 

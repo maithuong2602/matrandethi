@@ -20,6 +20,8 @@ import {
   saveDatabaseConfig, 
   testDatabaseConnection, 
   syncAllDataToCloud, 
+  pullUserDataFromCloud,
+  SUPABASE_SETUP_SQL,
   exportFullDatabaseJson,
   importFullDatabaseJson,
   getStorageStats
@@ -90,8 +92,17 @@ const Layout: React.FC = () => {
     const unsubUser = subscribeUserChange((u) => {
       setCurrentUserState(u);
       setAllUsersState(getAllUsers());
+      // Khi đổi tài khoản hoặc đăng nhập mới -> tự động tải đúng Ma trận, Đề thi, Câu hỏi của tài khoản đó từ Cloud
+      const cfg = getDatabaseConfig();
+      if (cfg.provider === 'supabase' && cfg.endpointUrl && cfg.apiKey && u?.email) {
+        void pullUserDataFromCloud(u.email).then(() => refreshStats());
+      }
     });
     const handleStorage = () => refreshStats();
+    const handleCloudStatus = (e: any) => {
+      if (e?.detail) setDbConfig(e.detail);
+      else setDbConfig(getDatabaseConfig());
+    };
     const handleOpenReviewGuide = (e: any) => {
       if (e.detail?.grade) setReviewGuideGrade(e.detail.grade);
       if (e.detail?.period) setReviewGuidePeriod(e.detail.period);
@@ -99,15 +110,30 @@ const Layout: React.FC = () => {
     };
     window.addEventListener('storage', handleStorage);
     window.addEventListener('matrix_filesystem_updated', handleStorage);
+    window.addEventListener('question_bank_updated', handleStorage);
+    window.addEventListener('exam_bank_updated', handleStorage);
+    window.addEventListener('cloud_sync_status_changed', handleCloudStatus);
     window.addEventListener('open_review_guide', handleOpenReviewGuide);
     return () => {
       unsubExam();
       unsubUser();
       window.removeEventListener('storage', handleStorage);
       window.removeEventListener('matrix_filesystem_updated', handleStorage);
+      window.removeEventListener('question_bank_updated', handleStorage);
+      window.removeEventListener('exam_bank_updated', handleStorage);
+      window.removeEventListener('cloud_sync_status_changed', handleCloudStatus);
       window.removeEventListener('open_review_guide', handleOpenReviewGuide);
     };
   }, [location.pathname]);
+
+  // Tự động tải dữ liệu Cloud 1 lần khi vừa mở ứng dụng nếu đã cấu hình Supabase
+  useEffect(() => {
+    const cfg = getDatabaseConfig();
+    const user = getCurrentUser();
+    if (cfg.provider === 'supabase' && cfg.endpointUrl && cfg.apiKey && user?.email) {
+      void pullUserDataFromCloud(user.email).then(() => refreshStats());
+    }
+  }, []);
 
   useEffect(() => {
     if (isSettingsOpen) {
@@ -811,25 +837,70 @@ const Layout: React.FC = () => {
                           className="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-xs font-mono outline-none focus:border-primary"
                         />
                       </div>
-                      <div className="flex items-center justify-between pt-1">
-                        <button
-                          type="button"
-                          onClick={handleTestDb}
-                          disabled={testingDb}
-                          className="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg text-xs font-semibold flex items-center gap-1.5"
-                        >
-                          <RefreshCw size={12} className={testingDb ? 'animate-spin' : ''} />
-                          Kiểm tra kết nối
-                        </button>
-                        <button
-                          type="button"
-                          onClick={handleSyncToCloud}
-                          disabled={syncingDb}
-                          className="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold flex items-center gap-1.5"
-                        >
-                          <Cloud size={13} />
-                          {syncingDb ? 'Đang đồng bộ...' : 'Đồng bộ ngay'}
-                        </button>
+                      <label className="flex items-center gap-2 text-xs font-semibold text-gray-700 cursor-pointer select-none pt-0.5">
+                        <input
+                          type="checkbox"
+                          checked={!!dbConfig.enableAutoSync}
+                          onChange={(e) => {
+                            const updated = { ...dbConfig, enableAutoSync: e.target.checked };
+                            setDbConfig(updated);
+                            saveDatabaseConfig(updated);
+                          }}
+                          className="w-3.5 h-3.5 rounded text-emerald-600 cursor-pointer"
+                        />
+                        <span>Tự động đồng bộ nền mỗi khi lưu Ma trận / Đề thi</span>
+                      </label>
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={handleTestDb}
+                            disabled={testingDb}
+                            className="px-2.5 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg text-xs font-semibold flex items-center gap-1 cursor-pointer"
+                          >
+                            <RefreshCw size={12} className={testingDb ? 'animate-spin' : ''} />
+                            Kiểm tra
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              navigator.clipboard.writeText(SUPABASE_SETUP_SQL);
+                              setSyncDbResult({ success: true, message: 'Đã sao chép mã SQL khởi tạo 4 bảng! Hãy dán vào Supabase SQL Editor và bấm Run.' });
+                            }}
+                            className="px-2.5 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-lg text-xs font-semibold cursor-pointer"
+                            title="Sao chép đoạn SQL tạo 4 bảng users, questions, matrices, exams trên Supabase"
+                          >
+                            Sao chép SQL
+                          </button>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              setSyncingDb(true);
+                              saveDatabaseConfig(dbConfig);
+                              const res = await pullUserDataFromCloud(currentUser.email);
+                              setSyncDbResult({ success: res.success, message: res.message });
+                              refreshStats();
+                              setSyncingDb(false);
+                            }}
+                            disabled={syncingDb}
+                            className="px-3 py-1.5 bg-sky-600 hover:bg-sky-700 text-white rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer"
+                            title="Tải Ma trận, Đề thi và Câu hỏi của tài khoản đang đăng nhập từ đám mây về máy này"
+                          >
+                            <Download size={12} />
+                            Tải về
+                          </button>
+                          <button
+                            type="button"
+                            onClick={handleSyncToCloud}
+                            disabled={syncingDb}
+                            className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer"
+                          >
+                            <Cloud size={13} />
+                            {syncingDb ? 'Đang đồng bộ...' : 'Đẩy lên mây'}
+                          </button>
+                        </div>
                       </div>
                       {testDbResult && (
                         <div className={`p-2 rounded-lg text-xs ${testDbResult.success ? 'bg-emerald-50 text-emerald-800' : 'bg-rose-50 text-rose-800'}`}>

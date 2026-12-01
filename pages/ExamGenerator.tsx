@@ -1233,7 +1233,7 @@ const ExamGenerator: React.FC = () => {
                     const nd = (r.thongTinChung.noiDung || '').toLowerCase().trim();
                     const lNorm = lessonName.toLowerCase().trim();
                     return (b && (lNorm.includes(b) || b.includes(lNorm))) ||
-                           (nd && (lNorm.includes(nd) || nd.includes(lNorm)));
+                        (nd && (lNorm.includes(nd) || nd.includes(lNorm)));
                 });
                 if (row) {
                     const isOld = Boolean(row.thongTinChung.daThi || (row.thongTinChung.soTietDaThi && row.thongTinChung.soTietDaThi > 0));
@@ -1676,7 +1676,7 @@ const ExamGenerator: React.FC = () => {
         const findQuestions = (
             lessonName: string,
             level: string,
-            category: 'mc'|'essay',
+            category: 'mc' | 'essay',
             count: number,
             preferredQuestionType?: 'multiple-choice' | 'true-false' | 'short-answer' | 'essay',
             subTopicName?: string,
@@ -1713,7 +1713,7 @@ const ExamGenerator: React.FC = () => {
                 const catOk = q.category === category;
                 const typeOk = preferredQuestionType
                     ? matchesPreferredType(q, preferredQuestionType) ||
-                      (preferredQuestionType === 'short-answer' && matchesPreferredType(q, 'true-false'))
+                    (preferredQuestionType === 'short-answer' && matchesPreferredType(q, 'true-false'))
                     : catOk;
 
                 if (lvlOk && typeOk) {
@@ -2009,9 +2009,9 @@ const ExamGenerator: React.FC = () => {
                 const p4 = row.chiTiet4Phan;
                 const p4Sum = p4
                     ? extractCnt(p4.nhieuLuaChon?.B) + extractCnt(p4.nhieuLuaChon?.H) + extractCnt(p4.nhieuLuaChon?.VD) +
-                      extractCnt(p4.dungSai?.B) + extractCnt(p4.dungSai?.H) + extractCnt(p4.dungSai?.VD) +
-                      extractCnt(p4.traLoiNgan?.B) + extractCnt(p4.traLoiNgan?.H) + extractCnt(p4.traLoiNgan?.VD) +
-                      extractCnt(p4.tuLuan?.B) + extractCnt(p4.tuLuan?.H) + extractCnt(p4.tuLuan?.VD)
+                    extractCnt(p4.dungSai?.B) + extractCnt(p4.dungSai?.H) + extractCnt(p4.dungSai?.VD) +
+                    extractCnt(p4.traLoiNgan?.B) + extractCnt(p4.traLoiNgan?.H) + extractCnt(p4.traLoiNgan?.VD) +
+                    extractCnt(p4.tuLuan?.B) + extractCnt(p4.tuLuan?.H) + extractCnt(p4.tuLuan?.VD)
                     : 0;
 
                 if (importedMatrix.thongTinChung?.matrixFormat === 'new_4part' && p4 && p4Sum > 0) {
@@ -2237,8 +2237,8 @@ const ExamGenerator: React.FC = () => {
                 const ch = (r.thongTinChung.chuong || '').toLowerCase().trim();
                 const qL = (q.lesson || '').toLowerCase().trim();
                 return (b && (qL.includes(b) || b.includes(qL))) ||
-                       (nd && (qL.includes(nd) || nd.includes(qL))) ||
-                       (ch && (qL.includes(ch) || ch.includes(qL)));
+                    (nd && (qL.includes(nd) || nd.includes(qL))) ||
+                    (ch && (qL.includes(ch) || ch.includes(qL)));
             });
             if (row) {
                 const isOld = Boolean(row.thongTinChung.daThi || (row.thongTinChung.soTietDaThi && row.thongTinChung.soTietDaThi > 0));
@@ -3053,44 +3053,44 @@ const ExamGenerator: React.FC = () => {
                                     </button>
                                 </div>
                                 <div className="overflow-x-auto border rounded-xl max-h-[420px] overflow-y-auto">
-                                <table className="w-full border-collapse">
-                                    <thead className="sticky top-0 z-10">
-                                        <tr className="bg-gray-50 text-gray-700 text-xs">
-                                            <th className="p-3 border text-left min-w-[200px]">Bài học / Chủ đề</th>
-                                            <th className="p-3 border w-28 bg-green-50 text-green-800 font-bold">Nhận biết</th>
-                                            <th className="p-3 border w-28 bg-blue-50 text-blue-800 font-bold">Thông hiểu</th>
-                                            <th className="p-3 border w-28 bg-yellow-50 text-yellow-800 font-bold">Vận dụng</th>
-                                            <th className="p-3 border w-28 bg-red-50 text-red-800 font-bold">Vận dụng cao</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {Object.keys(availableStats).sort().map(lesson => {
-                                            const stats = availableStats[lesson];
-                                            return (
-                                                <tr key={lesson} className="hover:bg-gray-50">
-                                                    <td className="p-2.5 border font-medium text-gray-800 text-xs sm:text-sm">{lesson}</td>
-                                                    {['NB', 'TH', 'VD', 'VDC'].map(lvl => (
-                                                        <td key={lvl} className="p-2 border text-center">
-                                                            <div className="flex flex-col items-center">
-                                                                <input
-                                                                    type="number"
-                                                                    min="0"
-                                                                    max={stats[lvl]}
-                                                                    value={manualConfig[lesson]?.[lvl] || ''}
-                                                                    placeholder="0"
-                                                                    className={`w-14 p-1 text-center border rounded-lg focus:ring-2 focus:ring-primary outline-none text-xs ${stats[lvl] === 0 ? 'bg-gray-100 text-gray-400' : 'bg-white font-bold text-gray-800'}`}
-                                                                    disabled={stats[lvl] === 0}
-                                                                    onChange={(e) => handleManualConfigChange(lesson, lvl, e.target.value)}
-                                                                />
-                                                                <span className="text-[10px] text-gray-400 mt-0.5">Kho: {stats[lvl]}</span>
-                                                            </div>
-                                                        </td>
-                                                    ))}
-                                                </tr>
-                                            );
-                                        })}
-                                    </tbody>
-                                </table>
+                                    <table className="w-full border-collapse">
+                                        <thead className="sticky top-0 z-10">
+                                            <tr className="bg-gray-50 text-gray-700 text-xs">
+                                                <th className="p-3 border text-left min-w-[200px]">Bài học / Chủ đề</th>
+                                                <th className="p-3 border w-28 bg-green-50 text-green-800 font-bold">Nhận biết</th>
+                                                <th className="p-3 border w-28 bg-blue-50 text-blue-800 font-bold">Thông hiểu</th>
+                                                <th className="p-3 border w-28 bg-yellow-50 text-yellow-800 font-bold">Vận dụng</th>
+                                                <th className="p-3 border w-28 bg-red-50 text-red-800 font-bold">Vận dụng cao</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {Object.keys(availableStats).sort().map(lesson => {
+                                                const stats = availableStats[lesson];
+                                                return (
+                                                    <tr key={lesson} className="hover:bg-gray-50">
+                                                        <td className="p-2.5 border font-medium text-gray-800 text-xs sm:text-sm">{lesson}</td>
+                                                        {['NB', 'TH', 'VD', 'VDC'].map(lvl => (
+                                                            <td key={lvl} className="p-2 border text-center">
+                                                                <div className="flex flex-col items-center">
+                                                                    <input
+                                                                        type="number"
+                                                                        min="0"
+                                                                        max={stats[lvl]}
+                                                                        value={manualConfig[lesson]?.[lvl] || ''}
+                                                                        placeholder="0"
+                                                                        className={`w-14 p-1 text-center border rounded-lg focus:ring-2 focus:ring-primary outline-none text-xs ${stats[lvl] === 0 ? 'bg-gray-100 text-gray-400' : 'bg-white font-bold text-gray-800'}`}
+                                                                        disabled={stats[lvl] === 0}
+                                                                        onChange={(e) => handleManualConfigChange(lesson, lvl, e.target.value)}
+                                                                    />
+                                                                    <span className="text-[10px] text-gray-400 mt-0.5">Kho: {stats[lvl]}</span>
+                                                                </div>
+                                                            </td>
+                                                        ))}
+                                                    </tr>
+                                                );
+                                            })}
+                                        </tbody>
+                                    </table>
                                 </div>
                             </div>
                         )}
@@ -3116,11 +3116,10 @@ const ExamGenerator: React.FC = () => {
                                                     <div
                                                         key={idx}
                                                         onClick={() => applyMatrixData(m.data)}
-                                                        className={`p-3 border rounded-xl text-left transition-all cursor-pointer flex flex-col justify-between ${
-                                                            isSelected
+                                                        className={`p-3 border rounded-xl text-left transition-all cursor-pointer flex flex-col justify-between ${isSelected
                                                                 ? 'bg-blue-50 border-primary ring-2 ring-primary/20'
                                                                 : 'bg-white hover:bg-gray-50 border-gray-200 hover:border-primary/50'
-                                                        }`}
+                                                            }`}
                                                     >
                                                         <div className="font-bold text-xs sm:text-sm text-gray-900 flex items-center justify-between gap-1">
                                                             <span className="truncate">{m.name}</span>
@@ -3377,11 +3376,10 @@ const ExamGenerator: React.FC = () => {
                                 <button
                                     type="button"
                                     onClick={() => setReviewTab('regular')}
-                                    className={`px-3.5 py-1.5 rounded-lg text-xs font-extrabold transition-all flex items-center gap-1.5 cursor-pointer ${
-                                        reviewTab === 'regular'
+                                    className={`px-3.5 py-1.5 rounded-lg text-xs font-extrabold transition-all flex items-center gap-1.5 cursor-pointer ${reviewTab === 'regular'
                                             ? 'bg-white text-primary shadow-xs'
                                             : 'text-gray-600 hover:text-gray-900'
-                                    }`}
+                                        }`}
                                 >
                                     <FileText size={14} />
                                     Đề Chính Thức ({activeQuestions.length} câu • {(totalRegularMcPts + totalRegularEsPts).toFixed(1).replace('.', ',')}đ)
@@ -3389,11 +3387,10 @@ const ExamGenerator: React.FC = () => {
                                 <button
                                     type="button"
                                     onClick={() => setReviewTab('hskt')}
-                                    className={`px-3.5 py-1.5 rounded-lg text-xs font-extrabold transition-all flex items-center gap-1.5 cursor-pointer ${
-                                        reviewTab === 'hskt'
+                                    className={`px-3.5 py-1.5 rounded-lg text-xs font-extrabold transition-all flex items-center gap-1.5 cursor-pointer ${reviewTab === 'hskt'
                                             ? 'bg-rose-600 text-white shadow-xs'
                                             : 'text-rose-700 hover:bg-rose-50'
-                                    }`}
+                                        }`}
                                 >
                                     <ShieldCheck size={14} />
                                     Đề & Biểu Mẫu Chấm HSKT Riêng ({activeHsktQuestions.length} câu • {(totalHsktMcPts + totalHsktEsPts).toFixed(1).replace('.', ',')}đ)
@@ -3405,29 +3402,29 @@ const ExamGenerator: React.FC = () => {
                         {reviewTab === 'regular' ? (
                             <div className="p-3.5 flex flex-wrap items-center justify-between gap-3 rounded-b-2xl">
                                 <div className="flex flex-wrap items-center gap-2">
-                                <div className="flex flex-wrap items-center gap-1.5 text-xs">
-                                    <span className="bg-blue-50 text-blue-800 border border-blue-200 px-2.5 py-1 rounded-lg font-medium">
-                                        1 đáp án: <strong>{activeQuestions.filter(q => getQuestionSubtype(q) === 'single-choice').length}</strong>
-                                    </span>
-                                    {activeQuestions.filter(q => ['true-false', 'multiple-answer'].includes(getQuestionSubtype(q))).length > 0 && (
-                                        <span className="bg-emerald-50 text-emerald-800 border border-emerald-200 px-2.5 py-1 rounded-lg font-medium">
-                                            Đúng - Sai: <strong>{activeQuestions.filter(q => ['true-false', 'multiple-answer'].includes(getQuestionSubtype(q))).length}</strong>
+                                    <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                                        <span className="bg-blue-50 text-blue-800 border border-blue-200 px-2.5 py-1 rounded-lg font-medium">
+                                            1 đáp án: <strong>{activeQuestions.filter(q => getQuestionSubtype(q) === 'single-choice').length}</strong>
                                         </span>
-                                    )}
-                                    {activeQuestions.filter(q => getQuestionSubtype(q) === 'short-answer').length > 0 && (
-                                        <span className="bg-cyan-50 text-cyan-800 border border-cyan-200 px-2.5 py-1 rounded-lg font-medium">
-                                            Trả lời ngắn: <strong>{activeQuestions.filter(q => getQuestionSubtype(q) === 'short-answer').length}</strong>
+                                        {activeQuestions.filter(q => ['true-false', 'multiple-answer'].includes(getQuestionSubtype(q))).length > 0 && (
+                                            <span className="bg-emerald-50 text-emerald-800 border border-emerald-200 px-2.5 py-1 rounded-lg font-medium">
+                                                Đúng - Sai: <strong>{activeQuestions.filter(q => ['true-false', 'multiple-answer'].includes(getQuestionSubtype(q))).length}</strong>
+                                            </span>
+                                        )}
+                                        {activeQuestions.filter(q => getQuestionSubtype(q) === 'short-answer').length > 0 && (
+                                            <span className="bg-cyan-50 text-cyan-800 border border-cyan-200 px-2.5 py-1 rounded-lg font-medium">
+                                                Trả lời ngắn: <strong>{activeQuestions.filter(q => getQuestionSubtype(q) === 'short-answer').length}</strong>
+                                            </span>
+                                        )}
+                                        {activeQuestions.filter(q => getQuestionSubtype(q) === 'essay').length > 0 && (
+                                            <span className="bg-rose-50 text-rose-800 border border-rose-200 px-2.5 py-1 rounded-lg font-medium">
+                                                Tự luận: <strong>{activeQuestions.filter(q => getQuestionSubtype(q) === 'essay').length}</strong>
+                                            </span>
+                                        )}
+                                        <span className="bg-gray-100 text-gray-700 px-2.5 py-1 rounded-lg font-bold">
+                                            Tổng: {activeQuestions.length} câu ({(totalRegularMcPts + totalRegularEsPts).toFixed(1).replace('.', ',')}đ)
                                         </span>
-                                    )}
-                                    {activeQuestions.filter(q => getQuestionSubtype(q) === 'essay').length > 0 && (
-                                        <span className="bg-rose-50 text-rose-800 border border-rose-200 px-2.5 py-1 rounded-lg font-medium">
-                                            Tự luận: <strong>{activeQuestions.filter(q => getQuestionSubtype(q) === 'essay').length}</strong>
-                                        </span>
-                                    )}
-                                    <span className="bg-gray-100 text-gray-700 px-2.5 py-1 rounded-lg font-bold">
-                                        Tổng: {activeQuestions.length} câu ({(totalRegularMcPts + totalRegularEsPts).toFixed(1).replace('.', ',')}đ)
-                                    </span>
-                                </div>
+                                    </div>
 
                                     {variants.length > 1 && (
                                         <div className="flex items-center gap-1">
@@ -3657,11 +3654,10 @@ const ExamGenerator: React.FC = () => {
                                                     key={q.id || idx}
                                                     type="button"
                                                     onClick={() => toggleHsktQuestion(String(q.id))}
-                                                    className={`px-2.5 py-1 rounded-lg text-xs font-bold border transition-all cursor-pointer flex items-center gap-1 ${
-                                                        isSelected
+                                                    className={`px-2.5 py-1 rounded-lg text-xs font-bold border transition-all cursor-pointer flex items-center gap-1 ${isSelected
                                                             ? 'bg-rose-600 text-white border-rose-600 shadow-2xs'
                                                             : 'bg-gray-50 text-gray-500 border-gray-200 hover:bg-gray-100'
-                                                    }`}
+                                                        }`}
                                                     title={`Câu ${idx + 1} (${q.level} - ${q.category === 'essay' ? 'Tự luận' : getQuestionSubtypeLabel(getQuestionSubtype(q))}): ${q.content?.slice(0, 60)}...`}
                                                 >
                                                     <span>Câu {idx + 1}</span>
@@ -3689,11 +3685,10 @@ const ExamGenerator: React.FC = () => {
                                     </span>
                                     <div className="w-[90px] h-[1px] bg-black mt-1"></div>
                                 </div>
-                                <span className={`text-xs font-bold mt-2 px-3 py-0.5 rounded border ${
-                                    reviewTab === 'hskt'
+                                <span className={`text-xs font-bold mt-2 px-3 py-0.5 rounded border ${reviewTab === 'hskt'
                                         ? 'bg-rose-50 text-rose-800 border-rose-300'
                                         : 'bg-gray-100 text-gray-700 border-gray-300'
-                                }`}>
+                                    }`}>
                                     {reviewTab === 'hskt' ? 'ĐỀ DÀNH CHO HSKT' : 'ĐỀ CHÍNH THỨC'}
                                 </span>
                             </div>
@@ -3780,8 +3775,7 @@ const ExamGenerator: React.FC = () => {
                                                         <span className={`text-[10px] px-2 py-0.5 rounded font-bold border ${q.level === 'NB' ? 'bg-green-50 border-green-200 text-green-700' : q.level === 'TH' ? 'bg-blue-50 border-blue-200 text-blue-700' : q.level === 'VD' ? 'bg-yellow-50 border-yellow-200 text-yellow-700' : 'bg-red-50 border-red-200 text-red-700'}`}>
                                                             {q.level} {q.criteria ? `- ${q.criteria}` : ''}
                                                         </span>
-                                                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded border ${
-                                                            qSub === 'single-choice'
+                                                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded border ${qSub === 'single-choice'
                                                                 ? 'bg-blue-50 text-blue-700 border-blue-200'
                                                                 : qSub === 'multiple-answer'
                                                                     ? 'bg-purple-50 text-purple-700 border-purple-200'
@@ -3790,199 +3784,198 @@ const ExamGenerator: React.FC = () => {
                                                                         : qSub === 'short-answer'
                                                                             ? 'bg-cyan-50 text-cyan-700 border-cyan-200'
                                                                             : 'bg-rose-50 text-rose-700 border-rose-200'
-                                                        }`}>
+                                                            }`}>
                                                             {getQuestionSubtypeLabel(qSub)}
                                                         </span>
                                                         <span className="text-xs text-gray-400">({q.lesson})</span>
                                                     </div>
-                                                {q.questionType === 'true-false' && q.options && q.options.some((o: any) => ['a', 'b', 'c', 'd'].includes(String(o.id || '').toLowerCase())) ? (
-                                                    <div className="space-y-2 text-sm text-gray-800">
-                                                        <p className="font-medium whitespace-pre-wrap">
-                                                            <strong className="text-indigo-950">
-                                                                Tình huống {arr.slice(0, idx + 1).filter(item => item.questionType === 'true-false').length}:
-                                                            </strong>{' '}
-                                                            {cleanQuestionContentForWord(
-                                                                (q.content || '')
-                                                                    .replace(/^Tình\s*huống\s*\d*\s*[:.]\s*/i, '')
-                                                                    .replace(/\s*(?:Câu\s*\d+\s*[.):\-]?\s*)?Xác\s*định\s*tính\s*đúng\s*hoặc\s*sai\s*của\s*các\s*phát\s*biểu\s*sau\s*[:.]?\s*$/i, '')
-                                                                    .trim()
-                                                            )}
-                                                        </p>
-                                                        <p className="font-bold text-gray-900">
-                                                            Câu {idx + 1}. Xác định tính đúng hoặc sai của các phát biểu sau:
-                                                        </p>
-                                                    </div>
-                                                ) : (
-                                                    <p className="text-gray-800 text-sm font-medium whitespace-pre-wrap">{cleanQuestionContentForWord(q.content)}</p>
-                                                )}
-
-                                                {q.image && (
-                                                    <div className="mt-3">
-                                                        <img src={q.image} alt="Question illustration" className="max-h-40 w-auto rounded-lg border border-gray-200" />
-                                                    </div>
-                                                )}
-
-                                                {q.questionType === 'true-false' && (
-                                                    q.options && q.options.some((o: any) => ['a', 'b', 'c', 'd'].includes(String(o.id || '').toLowerCase())) ? (
-                                                        <div className="mt-3 space-y-1.5">
-                                                            {q.options.map((opt: any, i: number) => {
-                                                                const subLabel = opt.id || ['a', 'b', 'c', 'd'][i] || String.fromCharCode(97 + i);
-                                                                return (
-                                                                    <div key={i} className="flex items-center justify-between gap-3 text-xs p-2.5 rounded-lg border bg-slate-50 border-slate-200 text-gray-800">
-                                                                        <div>
-                                                                            <strong className="text-indigo-900">{subLabel})</strong> {opt.text}
-                                                                        </div>
-                                                                        <span className={`px-2.5 py-0.5 rounded font-extrabold shrink-0 ${
-                                                                            opt.isCorrect
-                                                                                ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
-                                                                                : 'bg-rose-100 text-rose-800 border border-rose-300'
-                                                                        }`}>
-                                                                            {opt.isCorrect ? '✓ ĐÚNG' : '✗ SAI'}
-                                                                        </span>
-                                                                    </div>
-                                                                );
-                                                            })}
+                                                    {q.questionType === 'true-false' && q.options && q.options.some((o: any) => ['a', 'b', 'c', 'd'].includes(String(o.id || '').toLowerCase())) ? (
+                                                        <div className="space-y-2 text-sm text-gray-800">
+                                                            <p className="font-medium whitespace-pre-wrap">
+                                                                <strong className="text-indigo-950">
+                                                                    Tình huống {arr.slice(0, idx + 1).filter(item => item.questionType === 'true-false').length}:
+                                                                </strong>{' '}
+                                                                {cleanQuestionContentForWord(
+                                                                    (q.content || '')
+                                                                        .replace(/^Tình\s*huống\s*\d*\s*[:.]\s*/i, '')
+                                                                        .replace(/\s*(?:Câu\s*\d+\s*[.):\-]?\s*)?Xác\s*định\s*tính\s*đúng\s*hoặc\s*sai\s*của\s*các\s*phát\s*biểu\s*sau\s*[:.]?\s*$/i, '')
+                                                                        .trim()
+                                                                )}
+                                                            </p>
+                                                            <p className="font-bold text-gray-900">
+                                                                Câu {idx + 1}. Xác định tính đúng hoặc sai của các phát biểu sau:
+                                                            </p>
                                                         </div>
                                                     ) : (
-                                                        <div className="mt-2.5 flex items-center gap-2">
-                                                            <span className="text-xs font-semibold text-gray-500">Đáp án chuẩn:</span>
-                                                            <span className={`px-3 py-1 rounded text-xs font-extrabold ${q.answer === 'Sai' || q.options?.find(o => o.isCorrect)?.id === 'Sai'
-                                                                ? 'bg-rose-100 text-rose-800 border border-rose-300'
-                                                                : 'bg-emerald-100 text-emerald-800 border border-emerald-300'
-                                                                }`}>
-                                                                {q.answer === 'Sai' || q.options?.find(o => o.isCorrect)?.id === 'Sai' ? '✗ SAI' : '✓ ĐÚNG'}
-                                                            </span>
+                                                        <p className="text-gray-800 text-sm font-medium whitespace-pre-wrap">{cleanQuestionContentForWord(q.content)}</p>
+                                                    )}
+
+                                                    {q.image && (
+                                                        <div className="mt-3">
+                                                            <img src={q.image} alt="Question illustration" className="max-h-40 w-auto rounded-lg border border-gray-200" />
                                                         </div>
-                                                    )
-                                                )}
+                                                    )}
 
-                                                {q.questionType !== 'true-false' && q.category !== 'essay' && q.options && q.options.length > 0 && (
-                                                    <div className="mt-3 grid grid-cols-1 md:grid-cols-2 gap-2">
-                                                        {q.options.map((opt, i) => (
-                                                            <div key={i} className={`text-xs p-2.5 rounded-lg border ${opt.isCorrect ? 'bg-emerald-50 border-emerald-300 text-emerald-900 font-semibold' : 'bg-gray-50 border-gray-200 text-gray-700'}`}>
-                                                                <strong>{opt.id || String.fromCharCode(65 + i)}.</strong> {opt.text}
+                                                    {q.questionType === 'true-false' && (
+                                                        q.options && q.options.some((o: any) => ['a', 'b', 'c', 'd'].includes(String(o.id || '').toLowerCase())) ? (
+                                                            <div className="mt-3 space-y-1.5">
+                                                                {q.options.map((opt: any, i: number) => {
+                                                                    const subLabel = opt.id || ['a', 'b', 'c', 'd'][i] || String.fromCharCode(97 + i);
+                                                                    return (
+                                                                        <div key={i} className="flex items-center justify-between gap-3 text-xs p-2.5 rounded-lg border bg-slate-50 border-slate-200 text-gray-800">
+                                                                            <div>
+                                                                                <strong className="text-indigo-900">{subLabel})</strong> {opt.text}
+                                                                            </div>
+                                                                            <span className={`px-2.5 py-0.5 rounded font-extrabold shrink-0 ${opt.isCorrect
+                                                                                    ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+                                                                                    : 'bg-rose-100 text-rose-800 border border-rose-300'
+                                                                                }`}>
+                                                                                {opt.isCorrect ? '✓ ĐÚNG' : '✗ SAI'}
+                                                                            </span>
+                                                                        </div>
+                                                                    );
+                                                                })}
                                                             </div>
-                                                        ))}
-                                                    </div>
-                                                )}
+                                                        ) : (
+                                                            <div className="mt-2.5 flex items-center gap-2">
+                                                                <span className="text-xs font-semibold text-gray-500">Đáp án chuẩn:</span>
+                                                                <span className={`px-3 py-1 rounded text-xs font-extrabold ${q.answer === 'Sai' || q.options?.find(o => o.isCorrect)?.id === 'Sai'
+                                                                    ? 'bg-rose-100 text-rose-800 border border-rose-300'
+                                                                    : 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+                                                                    }`}>
+                                                                    {q.answer === 'Sai' || q.options?.find(o => o.isCorrect)?.id === 'Sai' ? '✗ SAI' : '✓ ĐÚNG'}
+                                                                </span>
+                                                            </div>
+                                                        )
+                                                    )}
 
-                                                {q.questionType === 'short-answer' && (
-                                                    <div className="mt-2 text-xs bg-amber-50 p-2 rounded border border-amber-200 text-amber-900">
-                                                        <strong>Đáp án ngắn:</strong> {q.answer || 'Chưa có'}
-                                                    </div>
-                                                )}
-
-                                                {q.category === 'essay' && q.answer && (() => {
-                                                    const rawAns = (q.answer || '')
-                                                        .replace(/^HƯỚNG DẪN CHẤM:?\s*/i, '')
-                                                        .replace(/;\s*(?=(?:[a-z]|[0-9]{1,2})\s*[\)\.\-–:])/gi, '\n')
-                                                        .replace(/(\s+)(?=[a-z]\s*[-–]\s*\d+(?:[\.,]\d+)?[đd])/gi, '\n');
-                                                    const aParts = parseParts(rawAns);
-                                                    const qParts = parseParts(q.content || '');
-                                                    const getKey = (lbl: string) => {
-                                                        const m = lbl.match(/([a-z]|[0-9]{1,2})/i);
-                                                        return m ? m[1].toLowerCase() : lbl.replace(/[^a-z0-9]/gi, '').toLowerCase();
-                                                    };
-                                                    if (aParts.length > 1) {
-                                                        return (
-                                                            <div className="mt-3 bg-orange-50/40 rounded-lg border border-orange-200 overflow-hidden text-xs">
-                                                                <div className="bg-orange-100/70 px-3 py-1.5 font-bold text-orange-950 border-b border-orange-200 flex items-center justify-between">
-                                                                    <span>Bảng Hướng dẫn chấm / Barem ({aParts.length} ý):</span>
-                                                                    <span>Tổng: {(q.points ?? 1.0).toFixed(1).replace('.', ',')} điểm</span>
+                                                    {q.questionType !== 'true-false' && q.category !== 'essay' && q.options && q.options.length > 0 && (
+                                                        <div className="mt-3 grid grid-cols-1 md:grid-cols-2 gap-2">
+                                                            {q.options.map((opt, i) => (
+                                                                <div key={i} className={`text-xs p-2.5 rounded-lg border ${opt.isCorrect ? 'bg-emerald-50 border-emerald-300 text-emerald-900 font-semibold' : 'bg-gray-50 border-gray-200 text-gray-700'}`}>
+                                                                    <strong>{opt.id || String.fromCharCode(65 + i)}.</strong> {opt.text}
                                                                 </div>
-                                                                <table className="w-full border-collapse">
-                                                                    <thead>
-                                                                        <tr className="bg-orange-50/80 text-orange-900 border-b border-orange-200">
-                                                                            <th className="p-2 border-r border-orange-200 text-left w-[36%]">Ý hỏi</th>
-                                                                            <th className="p-2 text-left w-[64%]">Nội dung đáp án & Thang điểm</th>
-                                                                        </tr>
-                                                                    </thead>
-                                                                    <tbody>
-                                                                        {aParts.map((ap, pIdx) => {
-                                                                            const k = getKey(ap.label);
-                                                                            const qp = qParts.find(item => getKey(item.label) === k);
-                                                                            let lbl = ap.label.replace(/\s*[-–].*$/, '').trim();
-                                                                            if (lbl && !lbl.endsWith(')') && !lbl.endsWith('.')) lbl += ')';
-                                                                            return (
-                                                                                <tr key={pIdx} className="border-b border-orange-100 last:border-b-0 bg-white/80">
-                                                                                    <td className="p-2 border-r border-orange-200 align-top text-slate-700">
-                                                                                        <strong className="text-slate-900">{lbl || `Ý ${pIdx + 1})`}</strong>{' '}
-                                                                                        {qp?.content || ''}
-                                                                                    </td>
-                                                                                    <td className="p-2 align-top text-orange-950 font-medium whitespace-pre-wrap">
-                                                                                        {ap.content}
-                                                                                    </td>
-                                                                                </tr>
-                                                                            );
-                                                                        })}
-                                                                    </tbody>
-                                                                </table>
+                                                            ))}
+                                                        </div>
+                                                    )}
+
+                                                    {q.questionType === 'short-answer' && (
+                                                        <div className="mt-2 text-xs bg-amber-50 p-2 rounded border border-amber-200 text-amber-900">
+                                                            <strong>Đáp án ngắn:</strong> {q.answer || 'Chưa có'}
+                                                        </div>
+                                                    )}
+
+                                                    {q.category === 'essay' && q.answer && (() => {
+                                                        const rawAns = (q.answer || '')
+                                                            .replace(/^HƯỚNG DẪN CHẤM:?\s*/i, '')
+                                                            .replace(/;\s*(?=(?:[a-z]|[0-9]{1,2})\s*[\)\.\-–:])/gi, '\n')
+                                                            .replace(/(\s+)(?=[a-z]\s*[-–]\s*\d+(?:[\.,]\d+)?[đd])/gi, '\n');
+                                                        const aParts = parseParts(rawAns);
+                                                        const qParts = parseParts(q.content || '');
+                                                        const getKey = (lbl: string) => {
+                                                            const m = lbl.match(/([a-z]|[0-9]{1,2})/i);
+                                                            return m ? m[1].toLowerCase() : lbl.replace(/[^a-z0-9]/gi, '').toLowerCase();
+                                                        };
+                                                        if (aParts.length > 1) {
+                                                            return (
+                                                                <div className="mt-3 bg-orange-50/40 rounded-lg border border-orange-200 overflow-hidden text-xs">
+                                                                    <div className="bg-orange-100/70 px-3 py-1.5 font-bold text-orange-950 border-b border-orange-200 flex items-center justify-between">
+                                                                        <span>Bảng Hướng dẫn chấm / Barem ({aParts.length} ý):</span>
+                                                                        <span>Tổng: {(q.points ?? 1.0).toFixed(1).replace('.', ',')} điểm</span>
+                                                                    </div>
+                                                                    <table className="w-full border-collapse">
+                                                                        <thead>
+                                                                            <tr className="bg-orange-50/80 text-orange-900 border-b border-orange-200">
+                                                                                <th className="p-2 border-r border-orange-200 text-left w-[36%]">Ý hỏi</th>
+                                                                                <th className="p-2 text-left w-[64%]">Nội dung đáp án & Thang điểm</th>
+                                                                            </tr>
+                                                                        </thead>
+                                                                        <tbody>
+                                                                            {aParts.map((ap, pIdx) => {
+                                                                                const k = getKey(ap.label);
+                                                                                const qp = qParts.find(item => getKey(item.label) === k);
+                                                                                let lbl = ap.label.replace(/\s*[-–].*$/, '').trim();
+                                                                                if (lbl && !lbl.endsWith(')') && !lbl.endsWith('.')) lbl += ')';
+                                                                                return (
+                                                                                    <tr key={pIdx} className="border-b border-orange-100 last:border-b-0 bg-white/80">
+                                                                                        <td className="p-2 border-r border-orange-200 align-top text-slate-700">
+                                                                                            <strong className="text-slate-900">{lbl || `Ý ${pIdx + 1})`}</strong>{' '}
+                                                                                            {qp?.content || ''}
+                                                                                        </td>
+                                                                                        <td className="p-2 align-top text-orange-950 font-medium whitespace-pre-wrap">
+                                                                                            {ap.content}
+                                                                                        </td>
+                                                                                    </tr>
+                                                                                );
+                                                                            })}
+                                                                        </tbody>
+                                                                    </table>
+                                                                </div>
+                                                            );
+                                                        }
+                                                        return (
+                                                            <div className="mt-3 text-xs bg-orange-50/70 p-3 rounded-lg border border-orange-200 text-orange-950 whitespace-pre-wrap">
+                                                                <strong className="block mb-1 text-orange-900">Hướng dẫn chấm / Barem:</strong>
+                                                                {q.answer}
                                                             </div>
                                                         );
-                                                    }
-                                                    return (
-                                                        <div className="mt-3 text-xs bg-orange-50/70 p-3 rounded-lg border border-orange-200 text-orange-950 whitespace-pre-wrap">
-                                                            <strong className="block mb-1 text-orange-900">Hướng dẫn chấm / Barem:</strong>
-                                                            {q.answer}
-                                                        </div>
-                                                    );
-                                                })()}
-                                            </div>
-
-                                            <div className="flex flex-col items-end gap-2 min-w-[130px]">
-                                                <div className="flex items-center gap-1.5 bg-gray-50 px-2 py-1 rounded-lg border border-gray-200">
-                                                    <label className="text-xs text-gray-600 font-semibold">Điểm:</label>
-                                                    <input
-                                                        type="number"
-                                                        step="0.25"
-                                                        min="0.25"
-                                                        max="10.0"
-                                                        className="w-14 p-0.5 border border-gray-300 rounded text-center text-xs font-bold bg-white text-indigo-700 outline-none"
-                                                        value={q.points ?? (q.category === 'essay' ? 1.0 : 0.25)}
-                                                        onChange={(e) => {
-                                                            const val = parseFloat(e.target.value);
-                                                            if (reviewTab === 'hskt') {
-                                                                updateHsktPoint(String(q.id), isNaN(val) ? 0.25 : val);
-                                                            } else {
-                                                                updatePoint(q.uniqueId, isNaN(val) ? 0 : val);
-                                                            }
-                                                        }}
-                                                    />
+                                                    })()}
                                                 </div>
-                                                {reviewTab === 'hskt' ? (
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => toggleHsktQuestion(String(q.id))}
-                                                        className="text-xs flex items-center gap-1 text-rose-600 hover:bg-rose-50 px-2 py-1 rounded font-semibold transition-colors cursor-pointer"
-                                                    >
-                                                        <X size={13} /> Loại khỏi đề HSKT
-                                                    </button>
-                                                ) : (
-                                                    <div className="flex items-center gap-1.5 flex-wrap">
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => swapQuestion(q, idx)}
-                                                            className="text-xs flex items-center gap-1 text-primary hover:bg-blue-50 px-2 py-1 rounded font-semibold transition-colors cursor-pointer"
-                                                        >
-                                                            <RefreshCw size={13} /> Đổi câu khác
-                                                        </button>
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => handleOpenSimilarQuestionModal(q, idx)}
-                                                            className="text-xs flex items-center gap-1 text-purple-700 bg-purple-50 hover:bg-purple-100 border border-purple-200 px-2.5 py-1 rounded-lg font-bold transition-all cursor-pointer shadow-2xs"
-                                                            title="Tạo câu hỏi tương tự bằng AI: sinh prompt cho AI khác chỉ đổi ngữ cảnh với nguồn tài liệu cung cấp"
-                                                        >
-                                                            <Sparkles size={13} className="text-purple-600" /> Tạo câu tương tự
-                                                        </button>
+
+                                                <div className="flex flex-col items-end gap-2 min-w-[130px]">
+                                                    <div className="flex items-center gap-1.5 bg-gray-50 px-2 py-1 rounded-lg border border-gray-200">
+                                                        <label className="text-xs text-gray-600 font-semibold">Điểm:</label>
+                                                        <input
+                                                            type="number"
+                                                            step="0.25"
+                                                            min="0.25"
+                                                            max="10.0"
+                                                            className="w-14 p-0.5 border border-gray-300 rounded text-center text-xs font-bold bg-white text-indigo-700 outline-none"
+                                                            value={q.points ?? (q.category === 'essay' ? 1.0 : 0.25)}
+                                                            onChange={(e) => {
+                                                                const val = parseFloat(e.target.value);
+                                                                if (reviewTab === 'hskt') {
+                                                                    updateHsktPoint(String(q.id), isNaN(val) ? 0.25 : val);
+                                                                } else {
+                                                                    updatePoint(q.uniqueId, isNaN(val) ? 0 : val);
+                                                                }
+                                                            }}
+                                                        />
                                                     </div>
-                                                )}
+                                                    {reviewTab === 'hskt' ? (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => toggleHsktQuestion(String(q.id))}
+                                                            className="text-xs flex items-center gap-1 text-rose-600 hover:bg-rose-50 px-2 py-1 rounded font-semibold transition-colors cursor-pointer"
+                                                        >
+                                                            <X size={13} /> Loại khỏi đề HSKT
+                                                        </button>
+                                                    ) : (
+                                                        <div className="flex items-center gap-1.5 flex-wrap">
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => swapQuestion(q, idx)}
+                                                                className="text-xs flex items-center gap-1 text-primary hover:bg-blue-50 px-2 py-1 rounded font-semibold transition-colors cursor-pointer"
+                                                            >
+                                                                <RefreshCw size={13} /> Đổi câu khác
+                                                            </button>
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => handleOpenSimilarQuestionModal(q, idx)}
+                                                                className="text-xs flex items-center gap-1 text-purple-700 bg-purple-50 hover:bg-purple-100 border border-purple-200 px-2.5 py-1 rounded-lg font-bold transition-all cursor-pointer shadow-2xs"
+                                                                title="Tạo câu hỏi tương tự bằng AI: sinh prompt cho AI khác chỉ đổi ngữ cảnh với nguồn tài liệu cung cấp"
+                                                            >
+                                                                <Sparkles size={13} className="text-purple-600" /> Tạo câu tương tự
+                                                            </button>
+                                                        </div>
+                                                    )}
+                                                </div>
                                             </div>
                                         </div>
-                                    </div>
-                                </React.Fragment>
-                            );
-                        });
-                    })()}
+                                    </React.Fragment>
+                                );
+                            });
+                        })()}
                     </div>
 
                     {/* SEPARATE HSKT GRADING SHEET PREVIEW WHEN IN HSKT TAB */}
@@ -4556,11 +4549,10 @@ const ExamGenerator: React.FC = () => {
                                     <button
                                         key={tab.id}
                                         onClick={() => setSimilarGradeFilter(tab.id)}
-                                        className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                                            similarGradeFilter === tab.id
+                                        className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${similarGradeFilter === tab.id
                                                 ? 'bg-purple-600 text-white shadow-2xs'
                                                 : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                                        }`}
+                                            }`}
                                     >
                                         {tab.label}
                                     </button>
@@ -4741,11 +4733,10 @@ const ExamGenerator: React.FC = () => {
                                         <button
                                             type="button"
                                             onClick={handleCopySimilarPrompt}
-                                            className={`px-3 py-1 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
-                                                copiedSimilarPrompt
+                                            className={`px-3 py-1 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${copiedSimilarPrompt
                                                     ? 'bg-emerald-600 text-white'
                                                     : 'bg-purple-100 text-purple-800 hover:bg-purple-200'
-                                            }`}
+                                                }`}
                                         >
                                             {copiedSimilarPrompt ? <Check size={13} /> : <Copy size={13} />}
                                             {copiedSimilarPrompt ? '✓ Đã chép Prompt!' : '📋 Sao chép Prompt'}
@@ -4850,11 +4841,10 @@ const ExamGenerator: React.FC = () => {
                                         key={scope.id}
                                         type="button"
                                         onClick={() => handleBulkScopeChange(scope.id as any)}
-                                        className={`px-2.5 py-1 rounded-lg font-bold transition-all cursor-pointer ${
-                                            bulkSimilarScope === scope.id
+                                        className={`px-2.5 py-1 rounded-lg font-bold transition-all cursor-pointer ${bulkSimilarScope === scope.id
                                                 ? 'bg-purple-600 text-white shadow-2xs'
                                                 : 'bg-white border border-gray-200 text-gray-600 hover:bg-gray-100'
-                                        }`}
+                                            }`}
                                     >
                                         {scope.label}
                                     </button>
@@ -4889,11 +4879,10 @@ const ExamGenerator: React.FC = () => {
                                         <button
                                             type="button"
                                             onClick={handleCopyBulkPrompt}
-                                            className={`px-3 py-1 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
-                                                copiedBulkPrompt
+                                            className={`px-3 py-1 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${copiedBulkPrompt
                                                     ? 'bg-emerald-600 text-white'
                                                     : 'bg-purple-100 text-purple-800 hover:bg-purple-200'
-                                            }`}
+                                                }`}
                                         >
                                             {copiedBulkPrompt ? <Check size={13} /> : <Copy size={13} />}
                                             {copiedBulkPrompt ? '✓ Đã chép Prompt!' : '📋 Sao chép Prompt Toàn Đề'}
