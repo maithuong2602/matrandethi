@@ -3500,9 +3500,9 @@ const ExamGenerator: React.FC = () => {
                                         type="button"
                                         onClick={handleRunAIReview}
                                         disabled={isReviewing}
-                                        className="px-3 py-1.5 bg-purple-50 text-purple-700 border border-purple-200 rounded-xl hover:bg-purple-100 flex items-center gap-1 text-xs font-bold transition-all disabled:opacity-50 cursor-pointer"
+                                        className="px-3 py-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-lg flex items-center gap-1.5 text-xs font-semibold transition-colors disabled:opacity-50 cursor-pointer"
                                     >
-                                        {isReviewing ? <Loader2 size={13} className="animate-spin" /> : <Sparkles size={13} />}
+                                        {isReviewing ? <Loader2 size={13} className="animate-spin" /> : <Sparkles size={13} className="text-indigo-500" />}
                                         AI Kiểm Tra
                                     </button>
 
@@ -3520,9 +3520,9 @@ const ExamGenerator: React.FC = () => {
                                             a.download = `${baseName}.doc`;
                                             a.click();
                                         }}
-                                        className="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-2xs transition-all cursor-pointer"
+                                        className="px-3 py-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
                                     >
-                                        <Download size={14} /> Xuất Đề Chính Thức (.doc)
+                                        <Download size={13} className="text-slate-500" /> Xuất .doc
                                     </button>
 
                                     <button
@@ -3537,27 +3537,27 @@ const ExamGenerator: React.FC = () => {
                                             );
                                             showNotice(`Đã xuất tệp ${baseName}.docx chuẩn OOXML (A4 Đứng, 2 Section)!`);
                                         }}
-                                        className="px-3.5 py-1.5 bg-blue-700 hover:bg-blue-800 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-2xs transition-all cursor-pointer"
+                                        className="px-3.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
                                         title="Xuất file Word .docx gốc chuẩn Công văn 7991 (Đề 3 trang + HDC 1 trang, Times New Roman 13pt)"
                                     >
-                                        <FileText size={14} /> Xuất .docx (CV 7991)
+                                        <FileText size={13} /> Xuất .docx (CV 7991)
                                     </button>
 
                                     <button
                                         type="button"
                                         onClick={() => setShowExportModal(true)}
-                                        className="px-3.5 py-1.5 bg-primary hover:bg-primary-dark text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-2xs transition-all cursor-pointer"
+                                        className="px-3 py-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
                                     >
-                                        <Printer size={14} /> Tùy Chọn Xuất Khác
+                                        <Printer size={13} className="text-slate-500" /> Xuất khác
                                     </button>
 
                                     <button
                                         type="button"
                                         onClick={() => handleOpenReviewGuide()}
-                                        className="px-3.5 py-1.5 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-2xs transition-all cursor-pointer"
-                                        title="Xuất Hướng dẫn ôn tập A4, Word, Zalo cho học sinh theo Ma trận đang chọn"
+                                        className="px-3 py-1.5 bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+                                        title="Xuất Hướng dẫn ôn tập A4, Word, Zalo theo Ma trận đang chọn"
                                     >
-                                        <BookOpen size={14} /> Hướng Dẫn Ôn Tập
+                                        <BookOpen size={13} /> Ôn tập
                                     </button>
                                 </div>
                             </div>

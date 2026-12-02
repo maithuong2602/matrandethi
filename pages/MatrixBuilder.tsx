@@ -2577,16 +2577,16 @@ const MatrixBuilder: React.FC = () => {
                         />
                      </div>
 
-                     <div className="flex flex-wrap justify-between items-center bg-white p-4 rounded-xl shadow-sm gap-4">
-                        <h2 className="text-xl font-bold text-slate-900">Chi tiết Ma trận</h2>
+                     <div className="flex flex-wrap justify-between items-center bg-white px-5 py-3.5 rounded-2xl border border-slate-200/80 gap-3">
+                        <h2 className="text-base font-bold text-slate-900">Chi tiết Ma trận</h2>
                         <div className="flex flex-wrap gap-2 items-center">
-                             <div className={`flex items-center gap-2 mr-2 bg-gradient-to-r ${isSmartRatioApplied ? 'from-purple-50 to-indigo-50 border-purple-200' : 'from-gray-50 to-white border-gray-200'} px-3 py-1.5 rounded-lg border shadow-sm transition-colors duration-500`}>
-                                <div className={`flex items-center gap-1.5 ${isSmartRatioApplied ? 'text-purple-600' : 'text-indigo-600'} font-semibold border-r border-gray-200 pr-2 mr-1`}>
-                                    {isSmartRatioApplied ? <Sparkles size={16} className="animate-pulse" /> : <PieChart size={16} />}
-                                    <span className="text-sm">Tỷ lệ:</span>
+                             <div className={`flex items-center gap-2 bg-slate-50 border ${isSmartRatioApplied ? 'border-indigo-300 bg-indigo-50/40' : 'border-slate-200'} px-2.5 py-1.5 rounded-lg transition-colors`}>
+                                <div className="flex items-center gap-1.5 text-slate-600 font-medium border-r border-slate-200 pr-2">
+                                    {isSmartRatioApplied ? <Sparkles size={14} className="text-indigo-600" /> : <PieChart size={14} className="text-slate-400" />}
+                                    <span className="text-xs">Tỷ lệ:</span>
                                 </div>
                                 <select 
-                                    className="border-none bg-transparent text-sm font-bold text-gray-800 focus:ring-0 cursor-pointer outline-none hover:text-indigo-700 transition-colors"
+                                    className="border-none bg-transparent text-xs font-semibold text-slate-800 focus:ring-0 cursor-pointer outline-none"
                                     value={ratioOption}
                                     onChange={(e) => setRatioOption(e.target.value as any)}
                                 >
@@ -2595,15 +2595,15 @@ const MatrixBuilder: React.FC = () => {
                                     <option value="40-30-20-10">40% NB - 30% TH - 20% VD - 10% VDC</option>
                                 </select>
                              </div>
-                             <button onClick={handleDistribute} className="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2 px-4 rounded-lg shadow-md transition-all">
-                                <Share2 size={18} /> Phân bổ
+                             <button onClick={handleDistribute} className="flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold py-2 px-3.5 rounded-lg transition-colors cursor-pointer">
+                                <Share2 size={15} /> Phân bổ
                              </button>
-                             <div className="h-8 w-[1px] bg-gray-300 mx-1 hidden sm:block"></div>
-                             <button onClick={handleExportJSON} className="flex items-center gap-2 bg-emerald-500 hover:bg-emerald-600 text-white font-semibold py-2 px-4 rounded-lg shadow-sm transition-all">
-                                <FileJson size={18} /> Xuất JSON
+                             <div className="h-6 w-[1px] bg-slate-200 mx-0.5 hidden sm:block"></div>
+                             <button onClick={handleExportJSON} className="flex items-center gap-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-semibold py-2 px-3 rounded-lg transition-colors cursor-pointer">
+                                <FileJson size={15} className="text-slate-500" /> Xuất JSON
                              </button>
-                             <button onClick={handlePrint} className="flex items-center gap-2 bg-blue-500 hover:bg-blue-600 text-white font-semibold py-2 px-4 rounded-lg shadow-sm transition-all">
-                                <Printer size={18} /> Tải file Word
+                             <button onClick={handlePrint} className="flex items-center gap-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-semibold py-2 px-3 rounded-lg transition-colors cursor-pointer">
+                                <Printer size={15} className="text-slate-500" /> Tải Word (.doc)
                              </button>
                              <button
                                 onClick={async () => {
@@ -2612,17 +2612,17 @@ const MatrixBuilder: React.FC = () => {
                                         showToast('Đã xuất tệp Ma trận & Bản đặc tả (.docx) chuẩn A4 Ngang!', 'success');
                                     }
                                 }}
-                                className="flex items-center gap-2 bg-sky-700 hover:bg-sky-800 text-white font-semibold py-2 px-4 rounded-lg shadow-sm transition-all cursor-pointer"
-                                title="Xuất file Word .docx gốc khổ A4 Ngang chuẩn Công văn 7991 (16 cột Ma trận + 13 cột Đặc tả, không tô nền, không lặp tiêu đề)"
+                                className="flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold py-2 px-3.5 rounded-lg transition-colors cursor-pointer"
+                                title="Xuất file Word .docx gốc khổ A4 Ngang chuẩn Công văn 7991"
                              >
-                                <FileText size={18} /> Xuất .docx (CV 7991)
+                                <FileText size={15} /> Xuất .docx (CV 7991)
                              </button>
                              <button 
                                 onClick={() => handleOpenReviewGuide(currentDirectory)} 
-                                className="flex items-center gap-2 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white font-semibold py-2 px-4 rounded-lg shadow-sm transition-all cursor-pointer"
-                                title="Xuất bản Hướng dẫn ôn tập tương ứng với Khối lớp và Kì thi của Ma trận này (Word, PDF A4, Zalo)"
+                                className="flex items-center gap-1.5 bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-semibold py-2 px-3 rounded-lg transition-colors cursor-pointer"
+                                title="Xuất Hướng dẫn ôn tập theo Ma trận này"
                              >
-                                <BookOpen size={18} /> Hướng dẫn ôn tập
+                                <BookOpen size={15} /> Ôn tập
                              </button>
                         </div>
                      </div>
