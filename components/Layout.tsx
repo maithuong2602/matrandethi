@@ -279,181 +279,163 @@ const Layout: React.FC = () => {
   ];
 
   return (
-    <div className="h-screen bg-gray-50 flex overflow-hidden">
-      {/* Sidebar Navigation */}
-      <aside className="group w-20 hover:w-60 bg-white shadow-lg flex-shrink-0 flex flex-col border-r border-gray-200 z-50 transition-all duration-300 ease-in-out absolute md:relative h-full">
-        <div className="p-4 h-16 border-b border-gray-100 flex items-center justify-center group-hover:justify-start group-hover:px-5 transition-all">
-          <Link to="/" className="flex items-center gap-3 text-primary font-bold text-xl overflow-hidden whitespace-nowrap">
-            <div className="min-w-[24px]">
-               <LayoutGrid className="fill-current w-7 h-7" />
+    <div className="h-screen bg-[#F8FAFC] flex overflow-hidden text-slate-800 antialiased">
+      {/* Clean Fixed Sidebar Navigation (Linear / Notion Style) */}
+      <aside className="w-16 md:w-56 bg-white flex-shrink-0 flex flex-col border-r border-slate-200/80 z-40 transition-all duration-200">
+        <div className="h-14 px-3 md:px-5 border-b border-slate-100 flex items-center justify-center md:justify-start">
+          <Link to="/" className="flex items-center gap-2.5 text-slate-900 font-bold text-base tracking-tight overflow-hidden whitespace-nowrap">
+            <div className="w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center shrink-0">
+              <LayoutGrid className="w-4 h-4" />
             </div>
-            <span className="opacity-0 group-hover:opacity-100 transition-opacity duration-200">ExamMaster</span>
+            <span className="hidden md:inline">ExamMaster</span>
           </Link>
         </div>
-        
-        <nav className="flex-1 p-3 space-y-1.5 overflow-y-auto overflow-x-hidden">
-          <Link 
-            to="/" 
-            className="flex items-center gap-3 px-3 py-2.5 text-gray-600 rounded-xl hover:bg-gray-100 transition-colors justify-center group-hover:justify-start"
+
+        <nav className="flex-1 p-2.5 space-y-1 overflow-y-auto overflow-x-hidden">
+          <Link
+            to="/"
+            className={`flex items-center gap-2.5 px-3 py-2 rounded-lg transition-colors justify-center md:justify-start text-sm ${
+              location.pathname === '/'
+                ? 'bg-slate-100 text-slate-900 font-semibold'
+                : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900 font-medium'
+            }`}
             title="Trang chủ"
           >
-            <Home size={20} className="min-w-[20px]" />
-            <span className="opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap font-medium text-sm">Trang chủ</span>
+            <Home size={18} className="shrink-0" />
+            <span className="hidden md:inline whitespace-nowrap">Trang chủ</span>
           </Link>
-          
-          <div className="pt-3 pb-1 px-3 text-[10px] font-bold text-gray-400 uppercase tracking-wider text-center group-hover:text-left">
-            <span className="hidden group-hover:block">Quy trình 3 bước</span>
-            <span className="block group-hover:hidden">•••</span>
+
+          <div className="pt-4 pb-1.5 px-3 hidden md:block text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+            Khảo thí
           </div>
 
-          {navItems.map((item) => (
-            <Link
-              key={item.path}
-              to={item.path}
-              className={`flex items-center gap-3 px-3 py-2.5 rounded-xl transition-colors justify-center group-hover:justify-start text-sm ${
-                location.pathname === item.path 
-                  ? 'bg-blue-50 text-primary font-bold' 
-                  : 'text-gray-600 hover:bg-gray-100 font-medium'
-              }`}
-              title={item.label}
-            >
-              <div className="min-w-[20px]">
-                {item.icon}
-              </div>
-              <span className="opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap">
-                {item.label}
-              </span>
-            </Link>
-          ))}
+          {navItems.map((item) => {
+            const active = location.pathname === item.path;
+            return (
+              <Link
+                key={item.path}
+                to={item.path}
+                className={`flex items-center gap-2.5 px-3 py-2 rounded-lg transition-colors justify-center md:justify-start text-sm ${
+                  active
+                    ? 'bg-indigo-50/90 text-indigo-700 font-semibold'
+                    : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900 font-medium'
+                }`}
+                title={item.label}
+              >
+                <div className={`shrink-0 ${active ? 'text-indigo-600' : 'text-slate-400'}`}>
+                  {item.icon}
+                </div>
+                <span className="hidden md:inline whitespace-nowrap">
+                  {item.label}
+                </span>
+              </Link>
+            );
+          })}
 
-          {/* Quick Review Guide Button in Sidebar */}
+          <div className="pt-4 pb-1.5 px-3 hidden md:block text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+            Học liệu
+          </div>
+
           <button
             onClick={() => {
               setReviewGuideGrade('9');
               setIsReviewGuideOpen(true);
             }}
-            className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl transition-colors justify-center group-hover:justify-start text-sm text-indigo-700 hover:bg-indigo-50 font-medium cursor-pointer"
-            title="Xuất Hướng Dẫn Ôn Tập Định Kỳ (Khối 6-9)"
+            className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg transition-colors justify-center md:justify-start text-sm text-slate-600 hover:bg-slate-50 hover:text-slate-900 font-medium cursor-pointer"
+            title="Đề cương ôn tập (Khối 6-9)"
           >
-            <div className="min-w-[20px]">
-              <BookOpen size={20} className="text-indigo-600" />
-            </div>
-            <span className="opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap font-bold">
-              Đề Cương Ôn Tập
-            </span>
+            <BookOpen size={18} className="shrink-0 text-slate-400" />
+            <span className="hidden md:inline whitespace-nowrap">Đề cương ôn tập</span>
           </button>
         </nav>
 
-        {/* Simple Storage Quick Button in Sidebar Footer */}
-        <div className="p-3 border-t border-gray-100">
+        {/* Clean Sidebar Footer: Cloud Status */}
+        <div className="p-2.5 border-t border-slate-100">
           <button
             onClick={() => {
               setSettingsTab('storage');
               setIsSettingsOpen(true);
             }}
-            className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-gray-600 hover:bg-blue-50 hover:text-primary transition-colors justify-center group-hover:justify-start text-xs font-semibold"
-            title="Lưu trữ & Sao lưu Ngân hàng"
+            className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors justify-center md:justify-start text-xs font-medium cursor-pointer"
+            title="Lưu trữ & Đồng bộ đám mây"
           >
-            <Database size={18} className="min-w-[18px] text-primary" />
-            <span className="opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap">
-              Lưu trữ & Sao lưu
+            <span
+              className={`w-2 h-2 rounded-full shrink-0 ${
+                dbConfig.provider === 'supabase'
+                  ? dbConfig.syncStatus === 'syncing'
+                    ? 'bg-amber-400 animate-pulse'
+                    : dbConfig.syncStatus === 'error'
+                    ? 'bg-rose-500'
+                    : 'bg-emerald-500'
+                  : 'bg-slate-400'
+              }`}
+            />
+            <span className="hidden md:inline truncate">
+              {dbConfig.provider === 'supabase'
+                ? dbConfig.syncStatus === 'syncing'
+                  ? 'Đang đồng bộ...'
+                  : 'Đã đồng bộ mây'
+                : 'Lưu trữ cục bộ'}
             </span>
           </button>
         </div>
       </aside>
 
       {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0 overflow-hidden ml-20 md:ml-0 transition-all duration-300">
-        <header className="h-16 bg-white border-b border-gray-200 flex items-center justify-between px-6 flex-shrink-0">
-           {/* Breadcrumbs */}
-           <div className="flex items-center gap-2 text-sm text-gray-500">
-             <Link to="/" className="hover:text-primary transition-colors font-medium">Trang chủ</Link>
-             <ChevronRight size={14} />
-             <span className="text-gray-900 font-bold">{getBreadcrumb()}</span>
-           </div>
-           
-           {/* Clean Header Right Actions */}
-           <div className="flex items-center gap-2.5">
-             {/* Account & Permission Pill */}
-             <button
-               onClick={() => {
-                 setSettingsTab('rbac');
-                 setIsSettingsOpen(true);
-               }}
-               className={`flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all ${
-                 isSuperAdmin(currentUser)
-                   ? 'bg-purple-50 text-purple-800 border-purple-200 hover:bg-purple-100'
-                   : canApproveExam(currentUser)
-                   ? 'bg-indigo-50 text-indigo-800 border-indigo-200 hover:bg-indigo-100'
-                   : 'bg-slate-50 text-gray-700 border-gray-200 hover:bg-gray-100'
-               }`}
-               title="Quản lý tài khoản & Phân quyền duyệt Ngân hàng đề chung"
-             >
-               <ShieldCheck size={15} className={isSuperAdmin(currentUser) ? 'text-purple-600' : canApproveExam(currentUser) ? 'text-indigo-600' : 'text-gray-500'} />
-               <span className="truncate max-w-[200px]">
-                 {isSuperAdmin(currentUser)
-                   ? `Admin: ${SUPER_ADMIN_EMAIL}`
-                   : canApproveExam(currentUser)
-                   ? `GV Duyệt đề: ${currentUser.email || currentUser.name}`
-                   : `GV: ${currentUser.email || currentUser.name}`}
-               </span>
-             </button>
+      <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
+        <header className="h-14 bg-white/95 backdrop-blur-xs border-b border-slate-200/80 flex items-center justify-between px-5 flex-shrink-0">
+          {/* Breadcrumbs */}
+          <div className="flex items-center gap-2 text-sm text-slate-500 min-w-0">
+            <Link to="/" className="hover:text-slate-900 transition-colors font-medium shrink-0">
+              Trang chủ
+            </Link>
+            <ChevronRight size={14} className="text-slate-300 shrink-0" />
+            <span className="text-slate-900 font-semibold truncate">{getBreadcrumb()}</span>
+          </div>
 
-             {/* Direct Storage & Backup Pill */}
-             <button
-               onClick={() => {
-                 setSettingsTab('storage');
-                 setIsSettingsOpen(true);
-               }}
-               className="flex items-center gap-2 px-3.5 py-1.5 bg-slate-50 hover:bg-blue-50 text-gray-700 hover:text-primary border border-gray-200 hover:border-blue-200 rounded-xl text-xs font-semibold transition-all"
-               title="Quản lý lưu trữ, sao lưu & khôi phục Ngân hàng Câu hỏi và Đề thi"
-             >
-               <FolderArchive size={15} className="text-primary" />
-               <span>
-                 Kho lưu trữ: <strong>{stats.questionCount}</strong> câu • <strong>{stats.examCount}</strong> đề
-               </span>
-             </button>
+          {/* Minimal, Calm Header Actions */}
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => {
+                setSettingsTab('storage');
+                setIsSettingsOpen(true);
+              }}
+              className="hidden lg:flex items-center gap-2 px-3 py-1.5 bg-slate-50 hover:bg-slate-100 text-slate-600 hover:text-slate-900 border border-slate-200/80 rounded-lg text-xs font-medium transition-colors cursor-pointer"
+              title="Kho dữ liệu & Đồng bộ đám mây"
+            >
+              <Database size={13} className="text-slate-400" />
+              <span>
+                <strong className="text-slate-800">{stats.questionCount}</strong> câu · <strong className="text-slate-800">{stats.examCount}</strong> đề
+              </span>
+            </button>
 
-             {/* Review Guide Export Button */}
-             <button
-               onClick={() => {
-                 setReviewGuideGrade('9');
-                 setIsReviewGuideOpen(true);
-               }}
-               className="flex items-center gap-1.5 px-3 py-1.5 bg-gradient-to-r from-amber-50 to-indigo-50 hover:from-amber-100 hover:to-indigo-100 text-indigo-900 border border-indigo-200/90 rounded-xl text-xs font-bold transition-all shadow-2xs hover:shadow-xs cursor-pointer"
-               title="Xuất Hướng dẫn ôn tập định kỳ cho học sinh các khối 6, 7, 8, 9 (Word, In/PDF, Zalo)"
-             >
-               <BookOpen size={14} className="text-indigo-600" />
-               <span>Hướng Dẫn Ôn Tập</span>
-               <span className="px-1.5 py-0.2 bg-indigo-600 text-white rounded-full text-[10px] font-extrabold">6–9</span>
-             </button>
+            <button
+              onClick={() => {
+                setSettingsTab('rbac');
+                setIsSettingsOpen(true);
+              }}
+              className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white hover:bg-slate-50 text-slate-700 border border-slate-200/80 transition-colors cursor-pointer"
+              title="Tài khoản & Phân quyền"
+            >
+              <div className="w-5 h-5 rounded-full bg-indigo-600 text-white text-[10px] font-bold flex items-center justify-center shrink-0">
+                {(currentUser.name || currentUser.email || 'G').charAt(0).toUpperCase()}
+              </div>
+              <span className="truncate max-w-[150px] hidden sm:inline">
+                {currentUser.email || currentUser.name}
+              </span>
+            </button>
 
-              {/* AI Config Badge */}
-             <button
-               onClick={() => {
-                 setSettingsTab('api');
-                 setIsSettingsOpen(true);
-               }}
-               className={`hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all ${
-                 hasApiKey 
-                   ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100' 
-                   : 'bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100'
-               }`}
-               title="Cấu hình khóa AI Gemini & Bộ sinh câu hỏi dự phòng"
-             >
-               <span className={`w-2 h-2 rounded-full ${hasApiKey ? 'bg-emerald-500' : 'bg-blue-500'}`}></span>
-               {hasApiKey ? 'AI Gemini: Sẵn sàng' : 'Chế độ Offline (100%)'}
-             </button>
-
-             {/* Settings Icon */}
-             <button
-               onClick={() => setIsSettingsOpen(true)}
-               className="p-2 text-gray-500 hover:text-primary hover:bg-gray-100 rounded-xl transition-colors border border-gray-200/80"
-               title="Cài đặt Lưu trữ & AI"
-             >
-               <Settings size={17} />
-             </button>
-           </div>
+            <button
+              onClick={() => {
+                setSettingsTab('api');
+                setIsSettingsOpen(true);
+              }}
+              className="p-2 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
+              title="Cài đặt hệ thống & AI"
+            >
+              <Settings size={17} />
+            </button>
+          </div>
         </header>
 
         <main className="flex-1 overflow-y-auto p-6 md:p-8">
