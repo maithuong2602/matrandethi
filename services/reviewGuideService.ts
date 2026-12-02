@@ -93,8 +93,8 @@ export const DEFAULT_REVIEW_GUIDES: Record<string, Record<ExamPeriodType, Review
               id: "l9-b3",
               lessonTitle: "- Bài 3: Thực hành: Đánh giá chất lượng thông tin",
               criteria: [
-                "- Biết cách tìm kiếm được thông tin để giải quyết vấn đề",
-                "- Đánh giá được chất lượng thông tin trong giải quyết vấn đề"
+                "+ Biết cách tìm kiếm được thông tin để giải quyết vấn đề.",
+                "+ Đánh giá được chất lượng thông tin trong giải quyết vấn đề dựa trên 4 tiêu chí (tính chính xác, tính mới, tính đầy đủ, tính sử dụng được)."
               ]
             }
           ]
@@ -388,9 +388,9 @@ export const DEFAULT_REVIEW_GUIDES: Record<string, Record<ExamPeriodType, Review
           lessons: [
             {
               id: "l8-b5-6",
-              lessonTitle: "- Bài 5 & 6: Bảng tính giải quyết bài toán thực tế • Sắp xếp và lọc dữ liệu",
+              lessonTitle: "- Bài 5 & 6: Sử dụng bảng tính giải quyết bài toán thực tế • Sắp xếp và lọc dữ liệu",
               criteria: [
-                "+ Vận dụng các hàm tính toán cơ bản (SUM, AVERAGE, MAX, MIN, COUNT) để lập bảng tính dự toán chi phí. (SGK/21)",
+                "+ Phân biệt và sử dụng được địa chỉ tương đối (A1) và địa chỉ tuyệt đối ($A$1) khi sao chép công thức trong bảng tính. (SGK/21)",
                 "+ Thực hiện thành thạo thao tác sắp xếp dữ liệu tăng/giảm dần và sử dụng công cụ lọc (Filter) theo tiêu chí. (SGK/27)"
               ]
             }
@@ -481,8 +481,8 @@ export const DEFAULT_REVIEW_GUIDES: Record<string, Record<ExamPeriodType, Review
               id: "l8-b13",
               lessonTitle: "- Bài 13: Biểu diễn dữ liệu",
               criteria: [
-                "+ Hiểu được biến, hằng, kiểu dữ liệu (số nguyên, số thực, xâu kí tự, logic) trong chương trình.",
-                "+ Biết khai báo biến và gán giá trị cho biến."
+                "+ Hiểu được hằng, biến, biểu thức và 3 kiểu dữ liệu cơ bản trong Scratch (số, xâu kí tự, lôgic).",
+                "+ Biết tạo biến, gán giá trị và sử dụng biểu thức tính toán trong chương trình Scratch."
               ]
             },
             {
@@ -518,10 +518,10 @@ export const DEFAULT_REVIEW_GUIDES: Record<string, Record<ExamPeriodType, Review
           lessons: [
             {
               id: "l8-c2-b14-15",
-              lessonTitle: "- Bài 14 & 15: Cấu trúc điều khiển • Gỡ lỗi chương trình",
+              lessonTitle: "- Bài 14 & 15: Cấu trúc điều khiển • Gỡ lỗi",
               criteria: [
-                "+ Phân biệt được lỗi cú pháp (Syntax error) và lỗi logic (Logical error) trong chương trình.",
-                "+ Sử dụng bộ test dữ liệu để phát hiện và gỡ lỗi chương trình máy tính."
+                "+ Nhận biết lỗi logic (sai thuật toán, sai điều kiện lặp/rẽ nhánh hoặc sai giá trị biến) khi chạy chương trình Scratch.",
+                "+ Biết chạy thử chương trình với bộ dữ liệu kiểm thử (test), theo dõi giá trị biến để phát hiện và gỡ lỗi chương trình."
               ]
             }
           ]
@@ -1312,6 +1312,8 @@ export const buildReviewGuideFromMatrixOrExam = (params: {
 
   const buildPracticeForLesson = (lessonTitle: string, idx: number): ReviewPracticeExercise | null => {
     const lower = normalizeNfc(lessonTitle).toLowerCase();
+    const g = String(grade);
+
     if (lower.includes('đạo đức') || lower.includes('văn hóa') || lower.includes('bản quyền') || lower.includes('pháp luật')) {
       if (seenPracticeThemes.has('ethics')) return null;
       seenPracticeThemes.add('ethics');
@@ -1325,41 +1327,144 @@ export const buildReviewGuideFromMatrixOrExam = (params: {
         ]
       };
     }
-    if (lower.includes('thuật toán') || lower.includes('chương trình') || lower.includes('biến') || lower.includes('biểu diễn dữ liệu') || lower.includes('điều khiển') || lower.includes('lặp') || lower.includes('rẽ nhánh')) {
+
+    if (
+      lower.includes('thuật toán') ||
+      lower.includes('chương trình') ||
+      lower.includes('biến') ||
+      lower.includes('biểu diễn dữ liệu') ||
+      lower.includes('điều khiển') ||
+      lower.includes('lặp') ||
+      lower.includes('rẽ nhánh') ||
+      (g === '7' && (lower.includes('tìm kiếm') || lower.includes('sắp xếp')))
+    ) {
       if (seenPracticeThemes.has('algo')) return null;
       seenPracticeThemes.add('algo');
+      if (g === '6') {
+        return {
+          id: `prac-${idx}`,
+          title: `Bài tập ${practiceExercises.length + 1} (${normalizeNfc(lessonTitle)}):`,
+          stem: 'Xét công việc kiểm tra điều kiện qua đường tại ngã tư có đèn tín hiệu giao thông (nếu đèn xanh thì đi qua, ngược lại thì dừng lại chờ).',
+          subQuestions: [
+            'a) Xác định đầu vào (Input) và đầu ra (Output) của công việc trên.',
+            'b) Mô tả thuật toán trên bằng cách liệt kê các bước hoặc vẽ sơ đồ khối sử dụng cấu trúc rẽ nhánh.'
+          ]
+        };
+      }
+      if (g === '7') {
+        return {
+          id: `prac-${idx}`,
+          title: `Bài tập ${practiceExercises.length + 1} (${normalizeNfc(lessonTitle)}):`,
+          stem: 'Cho danh sách điểm kiểm tra đã sắp xếp tăng dần: [5, 6, 7, 8, 9, 10]. Em cần tìm xem trong danh sách có bạn nào đạt điểm 9 hay không.',
+          subQuestions: [
+            'a) Nêu các bước thực hiện thuật toán tìm kiếm nhị phân để tìm giá trị 9 trong danh sách trên.',
+            'b) So sánh số bước kiểm tra của tìm kiếm nhị phân với tìm kiếm tuần tự trong trường hợp này.'
+          ]
+        };
+      }
+      if (g === '8') {
+        return {
+          id: `prac-${idx}`,
+          title: `Bài tập ${practiceExercises.length + 1} (${normalizeNfc(lessonTitle)}):`,
+          stem: 'Xét bài toán nhập vào số tuổi của một người; nếu tuổi nhỏ hơn 6 thì thông báo "Miễn phí vé", ngược lại thì thông báo "Giá vé 50.000 đồng".',
+          subQuestions: [
+            'a) Xác định biến cần dùng (tên biến, kiểu dữ liệu trong Scratch) và mô tả thuật toán bằng sơ đồ khối.',
+            'b) Viết kịch bản khối lệnh Scratch (sử dụng cấu trúc rẽ nhánh Nếu... thì... nếu không thì...) thực hiện thuật toán trên.'
+          ]
+        };
+      }
+      // Khối 9
       return {
         id: `prac-${idx}`,
         title: `Bài tập ${practiceExercises.length + 1} (${normalizeNfc(lessonTitle)}):`,
-        stem: 'Xét kịch bản đơn giản: nhập vào số tuổi của một người; nếu tuổi nhỏ hơn 6 thì thông báo "Miễn phí vé", ngược lại thì thông báo "Giá vé 50.000 đồng".',
+        stem: 'Xét bài toán nhập vào điểm trung bình môn Tin học của một học sinh; phân loại Đạt nếu điểm >= 5.0, ngược lại là Chưa đạt.',
         subQuestions: [
-          'a) Mô tả kịch bản trên dưới dạng thuật toán (liệt kê các bước hoặc sơ đồ khối).',
-          'b) Tạo một chương trình đơn giản từ thuật toán trên (trong môi trường lập trình trực quan hoặc ngôn ngữ lập trình đã học).'
+          'a) Xác định Input, Output và mô tả thuật toán giải quyết bài toán.',
+          'b) Viết chương trình (bằng Scratch hoặc Python) cài đặt thuật toán trên và đề xuất 2 bộ dữ liệu kiểm thử (test).'
         ]
       };
     }
-    if (lower.includes('bảng tính') || lower.includes('trực quan') || lower.includes('biểu đồ') || lower.includes('lọc') || lower.includes('sắp xếp') || lower.includes('công thức') || lower.includes('hàm')) {
+
+    if (lower.includes('bảng tính') || lower.includes('trực quan') || lower.includes('biểu đồ') || lower.includes('lọc') || lower.includes('công thức') || lower.includes('hàm') || lower.includes('tài chính')) {
       if (seenPracticeThemes.has('sheet')) return null;
       seenPracticeThemes.add('sheet');
+      if (g === '7') {
+        return {
+          id: `prac-${idx}`,
+          title: `Bài tập ${practiceExercises.length + 1} (${normalizeNfc(lessonTitle)}):`,
+          stem: 'Lan lập bảng tính ghi điểm kiểm tra 4 môn (Toán, Ngữ văn, Tiếng Anh, Tin học) của mình tại các ô từ B2 đến E2.',
+          subQuestions: [
+            'a) Viết công thức sử dụng hàm để tính tổng điểm vào ô F2 và điểm trung bình vào ô G2.',
+            'b) Viết công thức sử dụng hàm tìm điểm cao nhất và điểm thấp nhất trong 4 môn học đó.'
+          ]
+        };
+      }
+      if (g === '9') {
+        return {
+          id: `prac-${idx}`,
+          title: `Bài tập ${practiceExercises.length + 1} (${normalizeNfc(lessonTitle)}):`,
+          stem: 'Gia đình bạn An lập bảng tính quản lí chi tiêu hàng tháng gồm cột Loại khoản chi (B2:B20) và cột Số tiền (C2:C20).',
+          subQuestions: [
+            'a) Viết công thức dùng hàm COUNTIF để đếm số lần chi cho mục "Học tập" và hàm SUMIF để tính tổng tiền mục "Học tập".',
+            'b) Viết công thức dùng hàm IF để hiển thị "Vượt mức" nếu tổng chi vượt quá ngân sách ở ô F1, ngược lại hiển thị "Hợp lí".'
+          ]
+        };
+      }
+      // Khối 8
       return {
         id: `prac-${idx}`,
         title: `Bài tập ${practiceExercises.length + 1} (${normalizeNfc(lessonTitle)}):`,
-        stem: 'Lan lập bảng tính theo dõi số tiết tự học các môn (Toán, Ngữ văn, Tiếng Anh, Tin học) qua 4 tuần.',
+        stem: 'Lan lập bảng tính theo dõi số tiết tự học các môn (Toán, Ngữ văn, Tiếng Anh, Tin học) qua 4 tuần và có ô định mức thưởng cố định đặt tại ô $G$1.',
         subQuestions: [
-          'a) Viết hàm tính tổng số tiết tự học và nêu thao tác sắp xếp các môn theo thứ tự giảm dần.',
+          'a) Giải thích vì sao khi sao chép công thức cần dùng địa chỉ tuyệt đối $G$1 và nêu thao tác sắp xếp các môn theo tổng số tiết giảm dần.',
           'b) Nên chọn loại biểu đồ nào (cột, tròn hay đường gấp khúc) để so sánh số tiết tự học giữa các môn?'
         ]
       };
     }
-    if (lower.includes('thông tin') || lower.includes('khai thác') || lower.includes('tìm kiếm') || lower.includes('an toàn') || lower.includes('mạng')) {
+
+    if (lower.includes('thông tin') || lower.includes('khai thác') || lower.includes('an toàn') || lower.includes('mạng')) {
       if (seenPracticeThemes.has('info')) return null;
       seenPracticeThemes.add('info');
+      if (g === '6') {
+        return {
+          id: `prac-${idx}`,
+          title: `Bài tập ${practiceExercises.length + 1} (${normalizeNfc(lessonTitle)}):`,
+          stem: 'Nam đọc thấy một tin nhắn lạ trên mạng xã hội hứa tặng quà miễn phí nếu bấm vào đường link và nhập mật khẩu tài khoản.',
+          subQuestions: [
+            'a) Nam có nên bấm vào đường link và cung cấp mật khẩu không? Vì sao?',
+            'b) Nêu 2 nguyên tắc an toàn thông tin em cần thực hiện khi sử dụng Internet.'
+          ]
+        };
+      }
+      if (g === '7') {
+        return {
+          id: `prac-${idx}`,
+          title: `Bài tập ${practiceExercises.length + 1} (${normalizeNfc(lessonTitle)}):`,
+          stem: 'Trên nhóm lớp của mạng xã hội, một bạn đăng bình luận chế giễu bài thuyết trình của bạn khác khiến bạn ấy rất buồn.',
+          subQuestions: [
+            'a) Nhận xét hành vi trên theo quy tắc ứng xử văn hóa trên mạng xã hội.',
+            'b) Nếu là thành viên trong nhóm lớp, em sẽ ứng xử như thế nào cho lịch sự và đúng mực?'
+          ]
+        };
+      }
+      if (g === '8') {
+        return {
+          id: `prac-${idx}`,
+          title: `Bài tập ${practiceExercises.length + 1} (${normalizeNfc(lessonTitle)}):`,
+          stem: 'Hùng tìm thấy một bài viết trên mạng xã hội chia sẻ mẹo học tập nhưng không ghi rõ nguồn, không có tên tác giả và nội dung khác với sách giáo khoa.',
+          subQuestions: [
+            'a) Nêu 2 đặc điểm của thông tin trong môi trường số thể hiện qua tình huống trên.',
+            'b) Hùng cần làm gì để kiểm chứng độ tin cậy của nguồn thông tin số trước khi sử dụng?'
+          ]
+        };
+      }
+      // Khối 9
       return {
         id: `prac-${idx}`,
         title: `Bài tập ${practiceExercises.length + 1} (${normalizeNfc(lessonTitle)}):`,
         stem: 'Hùng tìm thấy một bài viết ôn tập trên mạng nhưng không ghi ngày đăng, không có tên tác giả và nội dung mâu thuẫn với SGK.',
         subQuestions: [
-          'a) Dựa vào 4 tiêu chí chất lượng thông tin trong SGK, hãy nhận xét chất lượng bài viết trên và nêu cách kiểm chứng nguồn tin đáng tin cậy.'
+          'a) Dựa vào 4 tiêu chí chất lượng thông tin trong SGK Tin học 9 (tính chính xác, tính mới, tính đầy đủ, tính sử dụng được), hãy nhận xét chất lượng bài viết trên và nêu cách kiểm chứng nguồn tin đáng tin cậy.'
         ]
       };
     }

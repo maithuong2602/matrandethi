@@ -241,7 +241,79 @@ export interface ExamDocxHeaderInfo {
   maDe?: string;
   isHsktExam?: boolean;
   grade?: string;
+  /** Chế độ tính điểm Đúng-Sai: 'equal' (0,25đ/ý) hoặc 'progressive' (CV 7991: 0,1 / 0,25 / 0,5 / 1,0đ) */
+  tfScoringMode?: 'equal' | 'progressive';
 }
+
+/**
+ * Sinh phiên bản Đề B từ Đề A đảm bảo chống quay cóp:
+ * - 0/N vị trí câu trắc nghiệm 1 đáp án trùng đáp án với Đề A
+ * - Phân bố đều A/B/C/D (ví dụ 12 câu -> 3A - 3B - 3C - 3D)
+ */
+export const generateBalancedDeBFromDeA = (deAQuestions: ExerciseQuestion[]): ExerciseQuestion[] => {
+  const letters = ['A', 'B', 'C', 'D'];
+  const mcIndices: number[] = [];
+  const deAAnswers: string[] = [];
+
+  deAQuestions.forEach((q, idx) => {
+    if (getQuestionSubtype(q) === 'single-choice' && Array.isArray(q.options) && q.options.length === 4) {
+      mcIndices.push(idx);
+      const corrIdx = q.options.findIndex(o => o.isCorrect);
+      deAAnswers.push(letters[corrIdx >= 0 ? corrIdx : 0]);
+    }
+  });
+
+  const n = mcIndices.length;
+  if (n === 0) return deAQuestions.map(q => ({ ...q }));
+
+  // Xây dựng mục tiêu phân bố đều A/B/C/D và không trùng vị trí với Đề A
+  const targetPool: string[] = [];
+  for (let i = 0; i < n; i++) targetPool.push(letters[i % 4]);
+
+  // Tìm hoán vị derangement (target[i] !== deAAnswers[i]) đơn giản bằng greedy + swap
+  const targetLetters: string[] = new Array(n).fill('A');
+  const pool = [...targetPool];
+  for (let i = 0; i < n; i++) {
+    const pickIdx = pool.findIndex(l => l !== deAAnswers[i]);
+    if (pickIdx >= 0) {
+      targetLetters[i] = pool.splice(pickIdx, 1)[0];
+    } else {
+      targetLetters[i] = pool.shift()!;
+      // Hoán đổi với vị trí trước đó hợp lệ
+      for (let j = 0; j < i; j++) {
+        if (targetLetters[j] !== deAAnswers[i] && targetLetters[i] !== deAAnswers[j]) {
+          const tmp = targetLetters[j];
+          targetLetters[j] = targetLetters[i];
+          targetLetters[i] = tmp;
+          break;
+        }
+      }
+    }
+  }
+
+  const mcMap = new Map<number, string>();
+  mcIndices.forEach((qIdx, i) => mcMap.set(qIdx, targetLetters[i]));
+
+  return deAQuestions.map((q, idx) => {
+    const desiredLetter = mcMap.get(idx);
+    if (!desiredLetter || !q.options || q.options.length !== 4) return { ...q };
+
+    const desiredPos = letters.indexOf(desiredLetter);
+    const clonedOpts = q.options.map(o => ({ ...o }));
+    const currPos = clonedOpts.findIndex(o => o.isCorrect);
+    if (currPos >= 0 && currPos !== desiredPos) {
+      const tmp = clonedOpts[desiredPos];
+      clonedOpts[desiredPos] = clonedOpts[currPos];
+      clonedOpts[currPos] = tmp;
+    }
+    const relabeled = clonedOpts.map((o, i) => ({ ...o, id: letters[i] }));
+    return {
+      ...q,
+      options: relabeled,
+      answer: desiredLetter
+    };
+  });
+};
 
 /**
  * PHẦN A: Tạo Document (.docx) gồm Section 1 (Đề kiểm tra) & Section 2 (Hướng dẫn chấm)
@@ -259,14 +331,17 @@ export const buildExamAndKeyDocxDocument = (
   const mcQuestions = questions.filter(q => getQuestionSubtype(q) === 'single-choice');
   const tfQuestions = questions.filter(q => {
     const sub = getQuestionSubtype(q);
-    return sub === 'true-false' || sub === 'multiple-answer' || sub === 'short-answer';
+    return sub === 'true-false' || sub === 'multiple-answer';
   });
+  const saQuestions = questions.filter(q => getQuestionSubtype(q) === 'short-answer');
   const essayQuestions = questions.filter(q => getQuestionSubtype(q) === 'essay');
 
   const mcPtEach = isHskt ? 0.5 : 0.25;
-  const mcTotalPts = mcQuestions.reduce((s, q) => s + (q.points ?? mcPtEach), 0) || (isHskt ? 6.0 : 3.0);
-  const tfTotalPts = tfQuestions.reduce((s, q) => s + (q.points ?? 1.0), 0) || (isHskt ? 2.0 : 4.0);
-  const essayTotalPts = essayQuestions.reduce((s, q) => s + (q.points ?? 1.0), 0) || (isHskt ? 2.0 : 3.0);
+  const mcTotalPts = mcQuestions.length > 0 ? mcQuestions.reduce((s, q) => s + (q.points ?? mcPtEach), 0) : 0;
+  const tfTotalPts = tfQuestions.length > 0 ? tfQuestions.reduce((s, q) => s + (q.points ?? 1.0), 0) : 0;
+  const saTotalPts = saQuestions.length > 0 ? saQuestions.reduce((s, q) => s + (q.points ?? 0.25), 0) : 0;
+  const essayTotalPts = essayQuestions.length > 0 ? essayQuestions.reduce((s, q) => s + (q.points ?? 1.0), 0) : 0;
+  const grandExamPts = mcTotalPts + tfTotalPts + saTotalPts + essayTotalPts;
 
   const usableW = cm(17.6);
   const leftW = Math.round(usableW * 0.42);
@@ -575,14 +650,49 @@ export const buildExamAndKeyDocxDocument = (
     });
   }
 
-  // 5. PHẦN III: TỰ LUẬN
-  const essayStartNum = qCounter;
-  if (essayQuestions.length > 0) {
+  // 5. PHẦN TRẢ LỜI NGẮN (nếu có)
+  const saStartNum = qCounter;
+  if (saQuestions.length > 0) {
+    const saRoman = tfQuestions.length > 0 ? 'III' : 'II';
     sec1Children.push(
       new Paragraph({
         spacing: { before: 120, after: 40 },
         keepNext: true,
-        children: [run(`III. TỰ LUẬN (${formatDiemVN(essayTotalPts)} điểm)`, { bold: true, size: 26 })]
+        children: [run(`${saRoman}. TRẮC NGHIỆM TRẢ LỜI NGẮN (${formatDiemVN(saTotalPts)} điểm)`, { bold: true, size: 26 })]
+      }),
+      new Paragraph({
+        spacing: { before: 0, after: 60 },
+        keepNext: true,
+        children: [run('Học sinh ghi kết quả ngắn gọn vào chỗ trống tương ứng:', { italics: true, size: 26 })]
+      })
+    );
+    saQuestions.forEach(q => {
+      const stemText = cleanQuestionContentForWord(q.content || '');
+      sec1Children.push(
+        new Paragraph({
+          spacing: { before: 80, after: 20 },
+          keepNext: true,
+          children: [run(`Câu ${qCounter}. `, { bold: true, size: 26 }), run(stemText, { size: 26 })]
+        }),
+        new Paragraph({
+          indent: { left: cm(0.4) },
+          spacing: { before: 20, after: 40 },
+          children: [run('Trả lời: ............................................................................................................', { size: 26 })]
+        })
+      );
+      qCounter++;
+    });
+  }
+
+  // 6. PHẦN TỰ LUẬN
+  const essayStartNum = qCounter;
+  if (essayQuestions.length > 0) {
+    const essayRoman = saQuestions.length > 0 ? (tfQuestions.length > 0 ? 'IV' : 'III') : 'III';
+    sec1Children.push(
+      new Paragraph({
+        spacing: { before: 120, after: 40 },
+        keepNext: true,
+        children: [run(`${essayRoman}. TỰ LUẬN (${formatDiemVN(essayTotalPts)} điểm)`, { bold: true, size: 26 })]
       })
     );
 
@@ -821,7 +931,14 @@ export const buildExamAndKeyDocxDocument = (
             children: [
               new Paragraph({ alignment: AlignmentType.CENTER, children: [run('CÂU HỎI TRẮC NGHIỆM ĐÚNG - SAI:', { bold: true, size: 21 })] }),
               new Paragraph({ alignment: AlignmentType.CENTER, children: [run(`${formatDiemVN(tfTotalPts)} điểm`, { italics: true, size: 21 })] }),
-              new Paragraph({ alignment: AlignmentType.CENTER, children: [run('(mỗi ý đúng 0,25 đ)', { italics: true, size: 20 })] })
+              ...(headerInfo.tfScoringMode === 'progressive'
+                ? [
+                    new Paragraph({ alignment: AlignmentType.CENTER, children: [run('(Đúng 1 ý: 0,1đ; 2 ý: 0,25đ;', { italics: true, size: 19 })] }),
+                    new Paragraph({ alignment: AlignmentType.CENTER, children: [run('3 ý: 0,5đ; 4 ý: 1,0đ)', { italics: true, size: 19 })] })
+                  ]
+                : [
+                    new Paragraph({ alignment: AlignmentType.CENTER, children: [run('(mỗi ý đúng 0,25 đ)', { italics: true, size: 20 })] })
+                  ])
             ]
           }),
           new TableCell({
@@ -843,6 +960,88 @@ export const buildExamAndKeyDocxDocument = (
             margins: CELL_MARGINS_COMPACT,
             verticalAlign: VerticalAlign.CENTER,
             children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [run(`${formatDiemVN(tfTotalPts)}đ`, { bold: true, size: 22 })] })]
+          })
+        ]
+      })
+    );
+  }
+
+  // Hàng 2b: Trắc nghiệm Trả lời ngắn (nếu có)
+  if (saQuestions.length > 0) {
+    const innerSaW = cm(11.3);
+    const saNestedRows: TableRow[] = [
+      new TableRow({
+        children: [
+          new TableCell({
+            width: { size: cm(2.5), type: WidthType.DXA },
+            borders: ALL_BORDERS,
+            margins: CELL_MARGINS_TIGHT,
+            verticalAlign: VerticalAlign.CENTER,
+            children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [run('Câu hỏi', { bold: true, size: 21 })] })]
+          }),
+          new TableCell({
+            width: { size: innerSaW - cm(2.5), type: WidthType.DXA },
+            borders: ALL_BORDERS,
+            margins: CELL_MARGINS_TIGHT,
+            verticalAlign: VerticalAlign.CENTER,
+            children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [run('Đáp án ngắn', { bold: true, size: 21 })] })]
+          })
+        ]
+      }),
+      ...saQuestions.map((q, i) =>
+        new TableRow({
+          children: [
+            new TableCell({
+              width: { size: cm(2.5), type: WidthType.DXA },
+              borders: ALL_BORDERS,
+              margins: CELL_MARGINS_TIGHT,
+              verticalAlign: VerticalAlign.CENTER,
+              children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [run(`Câu ${saStartNum + i}`, { bold: true, size: 21 })] })]
+            }),
+            new TableCell({
+              width: { size: innerSaW - cm(2.5), type: WidthType.DXA },
+              borders: ALL_BORDERS,
+              margins: CELL_MARGINS_TIGHT,
+              verticalAlign: VerticalAlign.CENTER,
+              children: [new Paragraph({ children: [run(String(q.answer || '-'), { size: 21 })] })]
+            })
+          ]
+        })
+      )
+    ];
+
+    hdcRows.push(
+      new TableRow({
+        children: [
+          new TableCell({
+            width: { size: hdcCol0, type: WidthType.DXA },
+            borders: ALL_BORDERS,
+            margins: CELL_MARGINS_COMPACT,
+            verticalAlign: VerticalAlign.CENTER,
+            children: [
+              new Paragraph({ alignment: AlignmentType.CENTER, children: [run('TRẢ LỜI NGẮN:', { bold: true, size: 21 })] }),
+              new Paragraph({ alignment: AlignmentType.CENTER, children: [run(`${formatDiemVN(saTotalPts)} điểm`, { italics: true, size: 21 })] })
+            ]
+          }),
+          new TableCell({
+            width: { size: hdcCol1, type: WidthType.DXA },
+            borders: ALL_BORDERS,
+            margins: CELL_MARGINS_COMPACT,
+            verticalAlign: VerticalAlign.CENTER,
+            children: [
+              new Table({
+                width: { size: innerSaW, type: WidthType.DXA },
+                layout: TableLayoutType.FIXED,
+                rows: saNestedRows
+              })
+            ]
+          }),
+          new TableCell({
+            width: { size: hdcCol2, type: WidthType.DXA },
+            borders: ALL_BORDERS,
+            margins: CELL_MARGINS_COMPACT,
+            verticalAlign: VerticalAlign.CENTER,
+            children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [run(`${formatDiemVN(saTotalPts)}đ`, { bold: true, size: 22 })] })]
           })
         ]
       })
@@ -956,7 +1155,8 @@ export const buildExamAndKeyDocxDocument = (
   }
 
   // Hàng 4: Tổng kết
-  const totalCmds = mcQuestions.length + tfQuestions.length * 4 + essayQuestions.length;
+  const totalCmds = mcQuestions.length + tfQuestions.length * 4 + saQuestions.length + essayQuestions.length;
+  const saSummaryPart = saQuestions.length > 0 ? `, ${saQuestions.length} câu Trả lời ngắn` : '';
   hdcRows.push(
     new TableRow({
       children: [
@@ -971,7 +1171,7 @@ export const buildExamAndKeyDocxDocument = (
               alignment: AlignmentType.CENTER,
               children: [
                 run(
-                  `Tổng số câu: ${questions.length} câu / ${totalCmds} lệnh hỏi (${mcQuestions.length} câu TN 1 đáp án, ${tfQuestions.length} câu Đúng-Sai / ${tfQuestions.length * 4} ý, ${essayQuestions.length} câu Tự luận)`,
+                  `Tổng số câu: ${questions.length} câu / ${totalCmds} lệnh hỏi (${mcQuestions.length} câu TN 1 đáp án, ${tfQuestions.length} câu Đúng-Sai / ${tfQuestions.length * 4} ý${saSummaryPart}, ${essayQuestions.length} câu Tự luận)`,
                   { bold: true, size: 21 }
                 )
               ]
@@ -983,7 +1183,7 @@ export const buildExamAndKeyDocxDocument = (
           borders: ALL_BORDERS,
           margins: CELL_MARGINS_COMPACT,
           verticalAlign: VerticalAlign.CENTER,
-          children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [run('10,0đ', { bold: true, size: 22 })] })]
+          children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [run(`${formatDiemVN(grandExamPts || 10)}đ`, { bold: true, size: 22 })] })]
         })
       ]
     })
@@ -1062,16 +1262,16 @@ export const buildMatrixAndSpecDocxDocument = (data: MatrixData, examName: strin
     i = j;
   }
 
-  // Độ rộng 16 cột của Bảng 1 (Ma trận)
+  // Độ rộng 16 cột của Bảng 1 (Ma trận) — Tổng = 25.7 cm (vừa khít A4 ngang lề 2.0cm)
   const mCols = [
     cm(0.9),  // 0: TT
-    cm(3.2),  // 1: Chủ đề/Chương
-    cm(4.0),  // 2: Nội dung/đơn vị kiến thức
+    cm(3.6),  // 1: Chủ đề/Chương
+    cm(4.6),  // 2: Nội dung/đơn vị kiến thức
     cm(1.2), cm(1.2), cm(1.2), // 3-5: MC B/H/VD
     cm(1.2), cm(1.2), cm(1.2), // 6-8: TF B/H/VD
     cm(1.2), cm(1.2), cm(1.2), // 9-11: Essay B/H/VD
     cm(1.2), cm(1.2), cm(1.2), // 12-14: Tổng B/H/VD
-    cm(2.0)   // 15: Tỷ lệ % điểm
+    cm(2.2)   // 15: Tỷ lệ % điểm
   ];
 
   const hdrCell = (text: string, w: number, opts?: { colSpan?: number; vMerge?: (typeof VerticalMergeType)[keyof typeof VerticalMergeType]; italics?: boolean }) =>
@@ -1141,6 +1341,21 @@ export const buildMatrixAndSpecDocxDocument = (data: MatrixData, examName: strin
   const tot = { mc: { B: 0, H: 0, VD: 0 }, tf: { B: 0, H: 0, VD: 0 }, essay: { B: 0, H: 0, VD: 0 } };
   let ptMC = 0, ptTF = 0, ptEssay = 0, ptB = 0, ptH = 0, ptVD = 0;
 
+  // Tiền tính tổng điểm toàn đề để tính tỷ lệ % chính xác kể cả khi tổng điểm != 10
+  const preRowPts: number[] = rows.map((_, rIdx) => {
+    const rEssayPt = data.pointsConfig?.rowEssayPoints?.[rIdx] ?? essayPtDefault;
+    const cMcB = getCell(rIdx, 'mc', 'B'), cMcH = getCell(rIdx, 'mc', 'H'), cMcVD = getCell(rIdx, 'mc', 'VD');
+    const cTfB = getCell(rIdx, 'tf', 'B'), cTfH = getCell(rIdx, 'tf', 'H'), cTfVD = getCell(rIdx, 'tf', 'VD');
+    const cEsB = getCell(rIdx, 'essay', 'B'), cEsH = getCell(rIdx, 'essay', 'H'), cEsVD = getCell(rIdx, 'essay', 'VD');
+    return (
+      cMcB.count * getCellPt(cMcB, mcPt) + cMcH.count * getCellPt(cMcH, mcPt) + cMcVD.count * getCellPt(cMcVD, mcPt) +
+      cTfB.count * getCellPt(cTfB, tfPt) + cTfH.count * getCellPt(cTfH, tfPt) + cTfVD.count * getCellPt(cTfVD, tfPt) +
+      cEsB.count * getCellPt(cEsB, rEssayPt) + cEsH.count * getCellPt(cEsH, rEssayPt) + cEsVD.count * getCellPt(cEsVD, rEssayPt)
+    );
+  });
+  const safeGrandPts = preRowPts.reduce((a, b) => a + b, 0) || 10;
+  const pctOfGrand = (pts: number) => (pts / safeGrandPts) * 100;
+
   const mDataRows: TableRow[] = rows.map((r, rIdx) => {
     const rEssayPt = data.pointsConfig?.rowEssayPoints?.[rIdx] ?? essayPtDefault;
     const cMcB = getCell(rIdx, 'mc', 'B'), cMcH = getCell(rIdx, 'mc', 'H'), cMcVD = getCell(rIdx, 'mc', 'VD');
@@ -1164,7 +1379,7 @@ export const buildMatrixAndSpecDocxDocument = (data: MatrixData, examName: strin
     const sumB = cMcB.count + cTfB.count + cEsB.count;
     const sumH = cMcH.count + cTfH.count + cEsH.count;
     const sumVD = cMcVD.count + cTfVD.count + cEsVD.count;
-    const pctStr = rPts > 0 ? `${formatDiemVN(rPts * 10)}%` : '';
+    const pctStr = rPts > 0 ? `${formatDiemVN(pctOfGrand(rPts))}%` : '';
 
     const numCell = (val: number, colIdx: number) =>
       new TableCell({
@@ -1254,10 +1469,10 @@ export const buildMatrixAndSpecDocxDocument = (data: MatrixData, examName: strin
     new TableRow({
       children: [
         summaryCell('Tỉ lệ %', left3W, 3),
-        summaryCell(`${formatDiemVN(ptMC * 10)}%`, mCols[3] + mCols[4] + mCols[5], 3),
-        summaryCell(`${formatDiemVN(ptTF * 10)}%`, mCols[6] + mCols[7] + mCols[8], 3),
-        summaryCell(`${formatDiemVN(ptEssay * 10)}%`, mCols[9] + mCols[10] + mCols[11], 3),
-        summaryCell(`${formatDiemVN(ptB * 10)}%`, mCols[12]), summaryCell(`${formatDiemVN(ptH * 10)}%`, mCols[13]), summaryCell(`${formatDiemVN(ptVD * 10)}%`, mCols[14]),
+        summaryCell(`${formatDiemVN(pctOfGrand(ptMC))}%`, mCols[3] + mCols[4] + mCols[5], 3),
+        summaryCell(`${formatDiemVN(pctOfGrand(ptTF))}%`, mCols[6] + mCols[7] + mCols[8], 3),
+        summaryCell(`${formatDiemVN(pctOfGrand(ptEssay))}%`, mCols[9] + mCols[10] + mCols[11], 3),
+        summaryCell(`${formatDiemVN(pctOfGrand(ptB))}%`, mCols[12]), summaryCell(`${formatDiemVN(pctOfGrand(ptH))}%`, mCols[13]), summaryCell(`${formatDiemVN(pctOfGrand(ptVD))}%`, mCols[14]),
         summaryCell('100%', mCols[15])
       ]
     })
@@ -1343,13 +1558,24 @@ export const buildMatrixAndSpecDocxDocument = (data: MatrixData, examName: strin
 
     levelsToRender.forEach((ld, lIdx) => {
       const isFirst = lIdx === 0;
-      const matchedItems = sections
+      const isFirstTopicRow = isFirst && topicSpans[rIdx] > 0;
+      const customCriteria: string[] = [
+        ...(getCell(rIdx, 'mc', ld.key).criteria || []),
+        ...(getCell(rIdx, 'tf', ld.key).criteria || []),
+        ...(getCell(rIdx, 'essay', ld.key).criteria || [])
+      ].map(s => String(s || '').trim()).filter(Boolean);
+
+      const sectionItems = sections
         .filter(sec => {
           const code = getLevelCodeFromTitle(sec.levelTitle);
           return code === ld.code || (ld.code === 'VD' && code === 'VDC');
         })
         .flatMap(sec => sec.items.filter(it => !it.unchecked).map(it => it.text.trim()))
         .filter(Boolean);
+
+      const matchedItems = customCriteria.length > 0
+        ? Array.from(new Set(customCriteria))
+        : sectionItems;
 
       const reqParas: Paragraph[] = [
         new Paragraph({ spacing: { before: 10, after: 10 }, children: [run(ld.label, { bold: true, size: 20 })] }),
@@ -1395,11 +1621,11 @@ export const buildMatrixAndSpecDocxDocument = (data: MatrixData, examName: strin
             }),
             new TableCell({
               width: { size: sCols[1], type: WidthType.DXA },
-              verticalMerge: isFirst ? VerticalMergeType.RESTART : VerticalMergeType.CONTINUE,
+              verticalMerge: isFirstTopicRow ? VerticalMergeType.RESTART : VerticalMergeType.CONTINUE,
               borders: ALL_BORDERS,
               margins: CELL_MARGINS_TIGHT,
               verticalAlign: VerticalAlign.CENTER,
-              children: [new Paragraph({ children: [run(isFirst ? String(r[1] || '') : '', { bold: true, size: 20 })] })]
+              children: [new Paragraph({ children: [run(isFirstTopicRow ? String(r[1] || '') : '', { bold: true, size: 20 })] })]
             }),
             new TableCell({
               width: { size: sCols[2], type: WidthType.DXA },
@@ -1446,9 +1672,9 @@ export const buildMatrixAndSpecDocxDocument = (data: MatrixData, examName: strin
     new TableRow({
       children: [
         summaryCell('Tỉ lệ %', sLeft4W, 4),
-        summaryCell(`${formatDiemVN(ptMC * 10)}%`, sCols[4] + sCols[5] + sCols[6], 3),
-        summaryCell(`${formatDiemVN(ptTF * 10)}%`, sCols[7] + sCols[8] + sCols[9], 3),
-        summaryCell(`${formatDiemVN(ptEssay * 10)}%`, sCols[10] + sCols[11] + sCols[12], 3)
+        summaryCell(`${formatDiemVN(pctOfGrand(ptMC))}%`, sCols[4] + sCols[5] + sCols[6], 3),
+        summaryCell(`${formatDiemVN(pctOfGrand(ptTF))}%`, sCols[7] + sCols[8] + sCols[9], 3),
+        summaryCell(`${formatDiemVN(pctOfGrand(ptEssay))}%`, sCols[10] + sCols[11] + sCols[12], 3)
       ]
     })
   ];

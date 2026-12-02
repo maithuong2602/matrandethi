@@ -98,7 +98,7 @@ const Dashboard: React.FC = () => {
         </div>
 
         {/* Crisp 3-Metric Summary Row */}
-        <div className="grid grid-cols-3 gap-3 sm:gap-4 mb-8">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 mb-8">
           <Link
             to="/questions"
             className="bg-white rounded-xl p-4 border border-slate-200/80 hover:border-slate-300 transition-colors flex items-center justify-between"

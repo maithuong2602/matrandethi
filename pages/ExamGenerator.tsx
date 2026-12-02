@@ -1673,6 +1673,15 @@ const ExamGenerator: React.FC = () => {
             return true;
         };
 
+        const isCompoundTrueFalse = (q: BankQuestion): boolean => {
+            const st = getQuestionSubtype(q);
+            if (st !== 'true-false') return false;
+            const optsLen = Array.isArray(q.options) ? q.options.length : 0;
+            if (optsLen >= 4) return true;
+            const text = q.content || '';
+            return /\ba\)/i.test(text) && /\bb\)/i.test(text) && /\bc\)/i.test(text) && /\bd\)/i.test(text);
+        };
+
         const findQuestions = (
             lessonName: string,
             level: string,
@@ -1681,11 +1690,27 @@ const ExamGenerator: React.FC = () => {
             preferredQuestionType?: 'multiple-choice' | 'true-false' | 'short-answer' | 'essay',
             subTopicName?: string,
             mainTopicName?: string,
-            remainingOtherTypesInLevel: ('multiple-choice' | 'true-false' | 'short-answer' | 'essay')[] = []
+            remainingOtherTypesInLevel: ('multiple-choice' | 'true-false' | 'short-answer' | 'essay')[] = [],
+            targetCriteria?: string[],
+            cellPoints?: number
         ) => {
             const effectiveLabel = lessonName || subTopicName || mainTopicName || 'Bài chung';
             const targetType: 'multiple-choice' | 'true-false' | 'short-answer' | 'essay' =
                 preferredQuestionType || (category === 'essay' ? 'essay' : 'multiple-choice');
+
+            // Chuẩn hóa danh sách YCCĐ mục tiêu của ô ma trận (nếu giáo viên đã chọn cụ thể)
+            const normalizedTargetCriteria = (targetCriteria || [])
+                .map(c => c.trim().toLowerCase())
+                .filter(Boolean);
+            const matchesTargetCriteria = (q: BankQuestion): boolean => {
+                if (normalizedTargetCriteria.length === 0) return false;
+                const qCrit = (q.criterion || '').trim().toLowerCase();
+                const qContent = (q.content || '').trim().toLowerCase();
+                return normalizedTargetCriteria.some(tc =>
+                    (qCrit && (qCrit.includes(tc) || tc.includes(qCrit))) ||
+                    (tc.length >= 12 && qContent.includes(tc.slice(0, 24)))
+                );
+            };
 
             // Các câu hỏi chưa dùng thuộc đúng bài học / đơn vị kiến thức của dòng ma trận
             const rowPool = currentActiveBank.filter(q => {
@@ -1760,11 +1785,21 @@ const ExamGenerator: React.FC = () => {
                 otherTypeAvailableCKeys.set(otherType, cKeySet);
             });
 
+            // Trong ma trận 4 phần CV 7991, ô Đúng-Sai có thể nhập theo số lệnh hỏi (bội của 4, vd: 4 ý = 1 câu 4 ý).
+            // Nếu kho câu hỏi lưu câu Đúng-Sai dạng chùm 4 ý a,b,c,d, tự động quy đổi số câu cần bốc để không bốc gấp 4 lần.
+            const hasCompoundTFInPool =
+                preferredQuestionType === 'true-false' &&
+                (tier1.some(isCompoundTrueFalse) || tier3.some(isCompoundTrueFalse));
+            const effectiveCount =
+                isStrict4Part && hasCompoundTFInPool && count >= 4 && count % 4 === 0
+                    ? count / 4
+                    : count;
+
             const picked: BankQuestion[] = [];
 
             for (const tierList of tiers) {
                 const remainingInTier = [...tierList];
-                while (picked.length < count && remainingInTier.length > 0) {
+                while (picked.length < effectiveCount && remainingInTier.length > 0) {
                     // Đếm số lượng YCCĐ hoàn toàn chưa được bất kỳ loại câu hỏi nào sử dụng trong remainingInTier
                     const unusedCKeysInTier = new Set<string>();
                     remainingInTier.forEach(cand => {
@@ -1789,6 +1824,13 @@ const ExamGenerator: React.FC = () => {
                         unusedCKeysInTier.size <= remainingOtherTypesInLevel.length;
 
                     remainingInTier.sort((a, b) => {
+                        // -1. ƯU TIÊN TUYỆT ĐỐI: Câu hỏi khớp đúng YCCĐ được giáo viên gắn trực tiếp vào ô ma trận
+                        if (normalizedTargetCriteria.length > 0) {
+                            const critA = matchesTargetCriteria(a) ? 0 : 1;
+                            const critB = matchesTargetCriteria(b) ? 0 : 1;
+                            if (critA !== critB) return critA - critB;
+                        }
+
                         // 0. Nếu là short-answer, ưu tiên câu exact short-answer trước câu fallback true-false
                         if (preferredQuestionType === 'short-answer') {
                             const aExact = matchesPreferredType(a, 'short-answer') ? 0 : 1;
@@ -1876,11 +1918,11 @@ const ExamGenerator: React.FC = () => {
                     recordPickedLevelType(level, getQuestionSubtype(chosen));
                     recordPickedCriterion(chosen, targetType, effectiveLabel);
                 }
-                if (picked.length >= count) break;
+                if (picked.length >= effectiveCount) break;
             }
 
-            if (picked.length < count) {
-                const diff = count - picked.length;
+            if (picked.length < effectiveCount) {
+                const diff = effectiveCount - picked.length;
                 missing.push({
                     lesson: effectiveLabel,
                     level,
@@ -1891,12 +1933,27 @@ const ExamGenerator: React.FC = () => {
                 });
             }
 
-            return picked.map(q => ({
-                ...q,
-                level: level === 'VD' && q.level === 'VDC' ? 'VD' : q.level,
-                points: category === 'essay' ? 1.0 : 0.25,
-                uniqueId: Math.random()
-            }));
+            return picked.map(q => {
+                const compoundTF = isCompoundTrueFalse(q);
+                let resolvedPoints: number;
+                if (typeof cellPoints === 'number' && cellPoints > 0) {
+                    resolvedPoints = compoundTF && cellPoints <= 0.5
+                        ? Number((cellPoints * 4).toFixed(2))
+                        : cellPoints;
+                } else if (category === 'essay') {
+                    resolvedPoints = 1.0;
+                } else if (compoundTF) {
+                    resolvedPoints = 1.0;
+                } else {
+                    resolvedPoints = 0.25;
+                }
+                return {
+                    ...q,
+                    level: level === 'VD' && q.level === 'VDC' ? 'VD' : q.level,
+                    points: resolvedPoints,
+                    uniqueId: Math.random()
+                };
+            });
         };
 
         // Helper sắp xếp thứ tự lấy các loại câu hỏi trong cùng 1 bài/mức độ:
@@ -1908,6 +1965,8 @@ const ExamGenerator: React.FC = () => {
             count: number;
             preferredType: 'multiple-choice' | 'true-false' | 'short-answer' | 'essay';
             partOrder: number;
+            targetCriteria?: string[];
+            cellPoints?: number;
         };
 
         const executeRowLevelTasks = (
@@ -1962,7 +2021,9 @@ const ExamGenerator: React.FC = () => {
                     task.preferredType,
                     subTopicName,
                     mainTopicName,
-                    remainingOtherTypes
+                    remainingOtherTypes,
+                    task.targetCriteria,
+                    task.cellPoints
                 );
                 selected.push(
                     ...pickedQs.map(q => ({
@@ -1997,6 +2058,14 @@ const ExamGenerator: React.FC = () => {
             }
             const useSA = importedMatrix.thongTinChung?.useShortAnswer !== false;
             const extractCnt = (val: any): number => (typeof val === 'number' ? val : (val?.count || 0));
+            const extractCriteria = (val: any): string[] | undefined =>
+                val && typeof val === 'object' && Array.isArray(val.criteria) && val.criteria.length > 0
+                    ? val.criteria.filter(Boolean)
+                    : undefined;
+            const extractPts = (val: any): number | undefined =>
+                val && typeof val === 'object' && typeof val.points === 'number' && val.points > 0
+                    ? val.points
+                    : undefined;
 
             importedMatrix.chiTiet.forEach((row, rowIdx) => {
                 const lessonName = row.thongTinChung.bai || row.thongTinChung.noiDung;
@@ -2039,10 +2108,10 @@ const ExamGenerator: React.FC = () => {
                     // Thực thi theo từng mức độ (NB, TH, VD), tự động ưu tiên phân tách YCCĐ giữa các loại câu hỏi
                     executeRowLevelTasks(
                         [
-                            { level: 'NB', category: 'mc', count: mcB, preferredType: 'multiple-choice', partOrder: 1 },
-                            { level: 'NB', category: 'mc', count: tfB, preferredType: 'true-false', partOrder: 2 },
-                            { level: 'NB', category: 'mc', count: saB, preferredType: 'short-answer', partOrder: 3 },
-                            { level: 'NB', category: 'essay', count: esB, preferredType: 'essay', partOrder: 4 }
+                            { level: 'NB', category: 'mc', count: mcB, preferredType: 'multiple-choice', partOrder: 1, targetCriteria: extractCriteria(p4.nhieuLuaChon?.B), cellPoints: extractPts(p4.nhieuLuaChon?.B) },
+                            { level: 'NB', category: 'mc', count: tfB, preferredType: 'true-false', partOrder: 2, targetCriteria: extractCriteria(p4.dungSai?.B), cellPoints: extractPts(p4.dungSai?.B) },
+                            { level: 'NB', category: 'mc', count: saB, preferredType: 'short-answer', partOrder: 3, targetCriteria: extractCriteria(p4.traLoiNgan?.B), cellPoints: extractPts(p4.traLoiNgan?.B) },
+                            { level: 'NB', category: 'essay', count: esB, preferredType: 'essay', partOrder: 4, targetCriteria: extractCriteria(p4.tuLuan?.B), cellPoints: extractPts(p4.tuLuan?.B) }
                         ],
                         lessonName,
                         subTopicName,
@@ -2052,10 +2121,10 @@ const ExamGenerator: React.FC = () => {
 
                     executeRowLevelTasks(
                         [
-                            { level: 'TH', category: 'mc', count: mcH, preferredType: 'multiple-choice', partOrder: 1 },
-                            { level: 'TH', category: 'mc', count: tfH, preferredType: 'true-false', partOrder: 2 },
-                            { level: 'TH', category: 'mc', count: saH, preferredType: 'short-answer', partOrder: 3 },
-                            { level: 'TH', category: 'essay', count: esH, preferredType: 'essay', partOrder: 4 }
+                            { level: 'TH', category: 'mc', count: mcH, preferredType: 'multiple-choice', partOrder: 1, targetCriteria: extractCriteria(p4.nhieuLuaChon?.H), cellPoints: extractPts(p4.nhieuLuaChon?.H) },
+                            { level: 'TH', category: 'mc', count: tfH, preferredType: 'true-false', partOrder: 2, targetCriteria: extractCriteria(p4.dungSai?.H), cellPoints: extractPts(p4.dungSai?.H) },
+                            { level: 'TH', category: 'mc', count: saH, preferredType: 'short-answer', partOrder: 3, targetCriteria: extractCriteria(p4.traLoiNgan?.H), cellPoints: extractPts(p4.traLoiNgan?.H) },
+                            { level: 'TH', category: 'essay', count: esH, preferredType: 'essay', partOrder: 4, targetCriteria: extractCriteria(p4.tuLuan?.H), cellPoints: extractPts(p4.tuLuan?.H) }
                         ],
                         lessonName,
                         subTopicName,
@@ -2065,10 +2134,10 @@ const ExamGenerator: React.FC = () => {
 
                     executeRowLevelTasks(
                         [
-                            { level: 'VD', category: 'mc', count: mcVD, preferredType: 'multiple-choice', partOrder: 1 },
-                            { level: 'VD', category: 'mc', count: tfVD, preferredType: 'true-false', partOrder: 2 },
-                            { level: 'VD', category: 'mc', count: saVD, preferredType: 'short-answer', partOrder: 3 },
-                            { level: 'VD', category: 'essay', count: esVD, preferredType: 'essay', partOrder: 4 }
+                            { level: 'VD', category: 'mc', count: mcVD, preferredType: 'multiple-choice', partOrder: 1, targetCriteria: extractCriteria(p4.nhieuLuaChon?.VD), cellPoints: extractPts(p4.nhieuLuaChon?.VD) },
+                            { level: 'VD', category: 'mc', count: tfVD, preferredType: 'true-false', partOrder: 2, targetCriteria: extractCriteria(p4.dungSai?.VD), cellPoints: extractPts(p4.dungSai?.VD) },
+                            { level: 'VD', category: 'mc', count: saVD, preferredType: 'short-answer', partOrder: 3, targetCriteria: extractCriteria(p4.traLoiNgan?.VD), cellPoints: extractPts(p4.traLoiNgan?.VD) },
+                            { level: 'VD', category: 'essay', count: esVD, preferredType: 'essay', partOrder: 4, targetCriteria: extractCriteria(p4.tuLuan?.VD), cellPoints: extractPts(p4.tuLuan?.VD) }
                         ],
                         lessonName,
                         subTopicName,
@@ -3372,13 +3441,13 @@ const ExamGenerator: React.FC = () => {
                             </div>
 
                             {/* Tab Switcher: ĐỀ CHÍNH THỨC vs ĐỀ & BIỂU MẪU CHẤM HSKT */}
-                            <div className="flex items-center bg-gray-200/80 p-1 rounded-xl">
+                            <div className="flex flex-wrap items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200">
                                 <button
                                     type="button"
                                     onClick={() => setReviewTab('regular')}
-                                    className={`px-3.5 py-1.5 rounded-lg text-xs font-extrabold transition-all flex items-center gap-1.5 cursor-pointer ${reviewTab === 'regular'
-                                            ? 'bg-white text-primary shadow-xs'
-                                            : 'text-gray-600 hover:text-gray-900'
+                                    className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${reviewTab === 'regular'
+                                            ? 'bg-white text-indigo-700 shadow-sm'
+                                            : 'text-slate-600 hover:text-slate-900'
                                         }`}
                                 >
                                     <FileText size={14} />
@@ -3387,8 +3456,8 @@ const ExamGenerator: React.FC = () => {
                                 <button
                                     type="button"
                                     onClick={() => setReviewTab('hskt')}
-                                    className={`px-3.5 py-1.5 rounded-lg text-xs font-extrabold transition-all flex items-center gap-1.5 cursor-pointer ${reviewTab === 'hskt'
-                                            ? 'bg-rose-600 text-white shadow-xs'
+                                    className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${reviewTab === 'hskt'
+                                            ? 'bg-rose-600 text-white shadow-sm'
                                             : 'text-rose-700 hover:bg-rose-50'
                                         }`}
                                 >
@@ -3451,7 +3520,7 @@ const ExamGenerator: React.FC = () => {
                                         <button
                                             type="button"
                                             onClick={(e) => { e.preventDefault(); e.stopPropagation(); setIsSwapMenuOpen(!isSwapMenuOpen); }}
-                                            className="px-3 py-1.5 bg-gray-100 text-gray-700 rounded-xl hover:bg-gray-200 flex items-center gap-1 font-bold text-xs border border-gray-200 cursor-pointer shadow-2xs"
+                                            className="px-3 py-1.5 bg-white text-slate-700 rounded-lg hover:bg-slate-50 flex items-center gap-1 font-semibold text-xs border border-slate-200 cursor-pointer shadow-sm"
                                         >
                                             <RefreshCw size={13} /> Đổi câu hỏi <ChevronDown size={12} className={`transition-transform duration-200 ${isSwapMenuOpen ? 'rotate-180' : ''}`} />
                                         </button>
@@ -3490,10 +3559,10 @@ const ExamGenerator: React.FC = () => {
                                     <button
                                         type="button"
                                         onClick={handleOpenBulkSimilarModal}
-                                        className="px-3 py-1.5 bg-gradient-to-r from-purple-50 to-indigo-50 hover:from-purple-100 hover:to-indigo-100 text-purple-700 border border-purple-200 rounded-xl flex items-center gap-1.5 text-xs font-bold transition-all shadow-2xs cursor-pointer"
+                                        className="px-3 py-1.5 bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 rounded-lg flex items-center gap-1.5 text-xs font-semibold transition-colors shadow-sm cursor-pointer"
                                         title="Sinh Prompt AI để tạo đề tương tự hàng loạt (giữ nguyên vị trí 100%)"
                                     >
-                                        <Sparkles size={13} className="text-purple-600" /> Tạo Đề Tương Tự
+                                        <Sparkles size={13} className="text-indigo-500" /> Tạo Đề Tương Tự
                                     </button>
 
                                     <button

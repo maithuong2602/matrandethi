@@ -2580,13 +2580,13 @@ const MatrixBuilder: React.FC = () => {
                      <div className="flex flex-wrap justify-between items-center bg-white px-5 py-3.5 rounded-2xl border border-slate-200/80 gap-3">
                         <h2 className="text-base font-bold text-slate-900">Chi tiết Ma trận</h2>
                         <div className="flex flex-wrap gap-2 items-center">
-                             <div className={`flex items-center gap-2 bg-slate-50 border ${isSmartRatioApplied ? 'border-indigo-300 bg-indigo-50/40' : 'border-slate-200'} px-2.5 py-1.5 rounded-lg transition-colors`}>
-                                <div className="flex items-center gap-1.5 text-slate-600 font-medium border-r border-slate-200 pr-2">
+                             <div className={`flex items-center gap-2 min-w-0 w-full sm:w-auto bg-slate-50 border ${isSmartRatioApplied ? 'border-indigo-300 bg-indigo-50/40' : 'border-slate-200'} px-2.5 py-1.5 rounded-lg transition-colors`}>
+                                <div className="flex items-center gap-1.5 text-slate-600 font-medium border-r border-slate-200 pr-2 shrink-0">
                                     {isSmartRatioApplied ? <Sparkles size={14} className="text-indigo-600" /> : <PieChart size={14} className="text-slate-400" />}
                                     <span className="text-xs">Tỷ lệ:</span>
                                 </div>
                                 <select 
-                                    className="border-none bg-transparent text-xs font-semibold text-slate-800 focus:ring-0 cursor-pointer outline-none"
+                                    className="border-none bg-transparent text-xs font-semibold text-slate-800 focus:ring-0 cursor-pointer outline-none min-w-0 flex-1"
                                     value={ratioOption}
                                     onChange={(e) => setRatioOption(e.target.value as any)}
                                 >

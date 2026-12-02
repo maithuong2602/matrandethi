@@ -60,6 +60,31 @@ const NewFormatCellEditor: React.FC<NewFormatCellEditorProps> = ({
     );
     const [selectedCriteria, setSelectedCriteria] = useState<string[]>(initialCriteria || []);
     const containerRef = useRef<HTMLDivElement>(null);
+    const anchorRef = useRef<HTMLSpanElement>(null);
+    const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
+
+    useEffect(() => {
+        const updatePosition = () => {
+            if (!anchorRef.current) return;
+            const rect = anchorRef.current.getBoundingClientRect();
+            const popW = Math.min(280, window.innerWidth - 24);
+            const popH = 310;
+            let left = rect.left + rect.width / 2 - popW / 2;
+            left = Math.max(12, Math.min(left, window.innerWidth - popW - 12));
+            let top = rect.bottom + 6;
+            if (top + popH > window.innerHeight - 12) {
+                top = Math.max(12, rect.top - popH - 6);
+            }
+            setPos({ top, left });
+        };
+        updatePosition();
+        window.addEventListener('resize', updatePosition);
+        window.addEventListener('scroll', updatePosition, true);
+        return () => {
+            window.removeEventListener('resize', updatePosition);
+            window.removeEventListener('scroll', updatePosition, true);
+        };
+    }, []);
 
     const toggleNL = (code: string) => {
         setSelectedNLs(prev => {
@@ -110,11 +135,16 @@ const NewFormatCellEditor: React.FC<NewFormatCellEditorProps> = ({
     }, [count, point, selectedNLs, selectedCriteria]);
 
     return (
-        <div
-            ref={containerRef}
-            className="flex flex-col gap-2 p-2.5 bg-white shadow-2xl rounded-xl border-2 border-indigo-500 z-40 min-w-[240px] max-w-[300px] text-left"
-            onClick={(e) => e.stopPropagation()}
-        >
+        <>
+            <span ref={anchorRef} className="inline-block w-full text-center font-bold text-indigo-700">
+                {count || '-'}
+            </span>
+            <div
+                ref={containerRef}
+                style={pos ? { position: 'fixed', top: pos.top, left: pos.left, width: Math.min(280, typeof window !== 'undefined' ? window.innerWidth - 24 : 280) } : { position: 'fixed', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', width: 270 }}
+                className="flex flex-col gap-2 p-3 bg-white shadow-2xl rounded-xl border-2 border-indigo-500 z-[90] text-left"
+                onClick={(e) => e.stopPropagation()}
+            >
             <div className="flex items-center justify-between gap-2">
                 <span className="text-xs text-gray-700 font-bold whitespace-nowrap">Số câu/lệnh hỏi (n):</span>
                 <input
@@ -211,19 +241,20 @@ const NewFormatCellEditor: React.FC<NewFormatCellEditorProps> = ({
                 <button
                     type="button"
                     onClick={handleSave}
-                    className="flex-1 text-center text-xs text-white bg-indigo-600 hover:bg-indigo-700 font-bold py-1 rounded-lg shadow-xs transition-colors cursor-pointer"
+                    className="flex-1 text-center text-xs text-white bg-indigo-600 hover:bg-indigo-700 font-bold py-2 sm:py-1.5 min-h-[40px] sm:min-h-0 rounded-lg shadow-sm transition-colors cursor-pointer"
                 >
                     Lưu
                 </button>
                 <button
                     type="button"
                     onClick={onCancel}
-                    className="text-center text-xs text-slate-500 hover:text-slate-700 font-medium py-1 px-2 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer"
+                    className="text-center text-xs text-slate-600 hover:text-slate-900 font-medium py-2 sm:py-1.5 px-3 min-h-[40px] sm:min-h-0 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer"
                 >
                     Hủy
                 </button>
             </div>
-        </div>
+            </div>
+        </>
     );
 };
 

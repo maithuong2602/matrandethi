@@ -383,7 +383,7 @@ const Layout: React.FC = () => {
 
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
-        <header className="h-14 bg-white/95 backdrop-blur-xs border-b border-slate-200/80 flex items-center justify-between px-5 flex-shrink-0">
+        <header className="h-14 bg-white/95 backdrop-blur-sm border-b border-slate-200/80 flex items-center justify-between px-4 sm:px-5 flex-shrink-0">
           {/* Breadcrumbs */}
           <div className="flex items-center gap-2 text-sm text-slate-500 min-w-0">
             <Link to="/" className="hover:text-slate-900 transition-colors font-medium shrink-0">
@@ -430,7 +430,7 @@ const Layout: React.FC = () => {
                 setSettingsTab('api');
                 setIsSettingsOpen(true);
               }}
-              className="p-2 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
+              className="p-2.5 sm:p-2 min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 flex items-center justify-center text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
               title="Cài đặt hệ thống & AI"
             >
               <Settings size={17} />
@@ -438,7 +438,7 @@ const Layout: React.FC = () => {
           </div>
         </header>
 
-        <main className="flex-1 overflow-y-auto p-6 md:p-8">
+        <main className="flex-1 overflow-y-auto p-3 sm:p-6 md:p-8">
           <Outlet />
         </main>
       </div>
@@ -469,7 +469,7 @@ const Layout: React.FC = () => {
             </div>
 
             {/* Tabs */}
-            <div className="flex border-b border-gray-200 mb-5 gap-2">
+            <div className="flex border-b border-gray-200 mb-5 gap-2 overflow-x-auto whitespace-nowrap">
               <button
                 type="button"
                 onClick={() => setSettingsTab('storage')}
@@ -535,7 +535,7 @@ const Layout: React.FC = () => {
                   </div>
 
                   {/* Quick Gmail Switcher */}
-                  <div className="flex items-center gap-2 pt-2 border-t border-purple-200/60">
+                  <div className="flex flex-col sm:flex-row sm:items-center gap-2 pt-2 border-t border-purple-200/60">
                     <input
                       type="email"
                       placeholder="Nhập Gmail để đăng nhập / chuyển tài khoản..."
@@ -706,7 +706,7 @@ const Layout: React.FC = () => {
             {settingsTab === 'storage' && (
               <div className="space-y-4">
                 {/* Summary Stats */}
-                <div className="grid grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div className="p-3.5 bg-blue-50/60 border border-blue-100 rounded-xl text-center">
                     <div className="text-xl font-extrabold text-primary">{stats.questionCount}</div>
                     <div className="text-[11px] font-semibold text-gray-600 mt-0.5">
