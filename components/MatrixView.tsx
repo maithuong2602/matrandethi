@@ -8,7 +8,8 @@ import {
     detectGradeFromLessonOrContext,
     deleteCustomCriterion,
     updateCustomCriterion,
-    addCustomCriterion
+    addCustomCriterion,
+    parseYccdSections
 } from '../services/criteriaService';
 import { THCS_COMPETENCIES, getDefaultCompetencyForTopic, createEmptyNewFormatRow } from '../data/matrixConstants';
 
