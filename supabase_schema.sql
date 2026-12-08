@@ -68,8 +68,44 @@ CREATE TABLE IF NOT EXISTS public.exams (
 
 CREATE INDEX IF NOT EXISTS idx_exams_owner ON public.exams (owner_email, updated_at DESC);
 
+-- 5. Bảng Đợt Chấm Phiếu OMR & Hồ sơ Hậu kiểm (Cô lập theo owner_email)
+CREATE TABLE IF NOT EXISTS public.omr_exams (
+  id TEXT PRIMARY KEY,
+  owner_email TEXT NOT NULL,
+  title TEXT NOT NULL,
+  subject TEXT DEFAULT 'Tin học',
+  exam_date TEXT,
+  is_locked BOOLEAN NOT NULL DEFAULT FALSE,
+  locked_at TIMESTAMPTZ,
+  locked_by TEXT,
+  exam_integrity_hash TEXT,
+  payload JSONB NOT NULL,
+  updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_omr_exams_owner
+  ON public.omr_exams (owner_email, updated_at DESC);
+
+-- 6. Bảng Danh sách lớp / học sinh phục vụ khớp SBD (8 số cuối) & chia đề theo Nhóm
+CREATE TABLE IF NOT EXISTS public.omr_rosters (
+  id TEXT PRIMARY KEY,
+  owner_email TEXT NOT NULL,
+  class_name TEXT NOT NULL,
+  class_code TEXT,
+  students JSONB NOT NULL,
+  updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_omr_rosters_owner
+  ON public.omr_rosters (owner_email, updated_at DESC);
+
 -- Bật quyền truy cập qua Supabase REST API (Anon Key)
 ALTER TABLE public.users DISABLE ROW LEVEL SECURITY;
 ALTER TABLE public.questions DISABLE ROW LEVEL SECURITY;
 ALTER TABLE public.matrices DISABLE ROW LEVEL SECURITY;
 ALTER TABLE public.exams DISABLE ROW LEVEL SECURITY;
+ALTER TABLE public.omr_exams DISABLE ROW LEVEL SECURITY;
+ALTER TABLE public.omr_rosters DISABLE ROW LEVEL SECURITY;
+
+-- Storage Bucket cho ảnh đối chứng OMR (tạo trong Supabase Storage: bucket "omr-evidence", Private)
+-- Cấu trúc đường dẫn: {owner_email}/{examId}/{sheetId}_orig.jpg và {sheetId}_graded.jpg

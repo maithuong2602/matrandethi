@@ -1,10 +1,12 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
     Upload, FileText, Settings, Play, Check, X, Printer, Download, RefreshCw,
     Layers, FileJson, Grid3X3, ChevronDown, AlertCircle, Sparkles,
     Wand2, ShieldCheck, CheckCircle2, AlertTriangle, FileSpreadsheet,
-    Shuffle, Copy, Loader2, FolderCheck, FileBox, Search, Database, Trash2, PlusCircle, BookOpen
+    Shuffle, Copy, Loader2, FolderCheck, FileBox, Search, Database, Trash2, PlusCircle, BookOpen, ScanLine
 } from 'lucide-react';
+import type { OmrPaperConfig, Part1Choice, Part2Choice } from '../services/omr/omrV32';
 import { ReviewGuideModal } from '../components/ReviewGuideModal';
 import { detectExamPeriodFromContext, ExamPeriodType } from '../services/reviewGuideService';
 import { downloadExamAndKeyDocx } from '../services/docxExportService';
@@ -211,6 +213,7 @@ interface BankQuestion extends ExerciseQuestion {
 }
 
 const ExamGenerator: React.FC = () => {
+    const navigate = useNavigate();
     const [step, setStep] = useState<'upload' | 'config' | 'review'>('config');
     const [bank, setBank] = useState<BankQuestion[]>([]);
     const [selectedGradeFilter, setSelectedGradeFilter] = useState<string>('all');
@@ -3563,6 +3566,92 @@ const ExamGenerator: React.FC = () => {
                                         title="Sinh Prompt AI để tạo đề tương tự hàng loạt (giữ nguyên vị trí 100%)"
                                     >
                                         <Sparkles size={13} className="text-indigo-500" /> Tạo Đề Tương Tự
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            const gradeMatch = (headerInfo.monHoc || '').match(/\d+/);
+                                            const gradeNum = gradeMatch ? parseInt(gradeMatch[0], 10) : 8;
+                                            const safeGrade = gradeNum >= 6 && gradeNum <= 9 ? gradeNum : 8;
+                                            const isVariantB = /B|2$/i.test(String(activeVariantCode || headerInfo.maDe || ''));
+                                            const examCode = `0${safeGrade}${isVariantB ? '02' : '01'}`;
+
+                                            const mcList = activeQuestions.filter(q => getQuestionSubtype(q) === 'single-choice').slice(0, 12);
+                                            const tfList = activeQuestions.filter(q => {
+                                                const st = getQuestionSubtype(q);
+                                                return st === 'true-false' || st === 'multiple-answer';
+                                            }).slice(0, 4);
+                                            const essayList = activeQuestions.filter(q => getQuestionSubtype(q) === 'essay');
+
+                                            const part1 = Array.from({ length: 12 }, (_, idx) => {
+                                                const q = mcList[idx];
+                                                const opts = q?.options || [];
+                                                const corrIdx = opts.findIndex(o => o.isCorrect);
+                                                const letters: Part1Choice[] = ['A', 'B', 'C', 'D'];
+                                                const corrLetter: Part1Choice = corrIdx >= 0 && corrIdx < 4
+                                                    ? letters[corrIdx]
+                                                    : ((['A', 'B', 'C', 'D'].includes(String(q?.answer || '').toUpperCase())
+                                                        ? String(q?.answer).toUpperCase()
+                                                        : '') as Part1Choice);
+                                                return {
+                                                    number: idx + 1,
+                                                    prompt: q ? cleanQuestionContentForWord(q.content || '') : '',
+                                                    options: {
+                                                        A: opts[0]?.text || '',
+                                                        B: opts[1]?.text || '',
+                                                        C: opts[2]?.text || '',
+                                                        D: opts[3]?.text || '',
+                                                    },
+                                                    correctAnswer: corrLetter,
+                                                };
+                                            });
+
+                                            const part2 = [13, 14, 15, 16].map((num, idx) => {
+                                                const q = tfList[idx];
+                                                const opts = q?.options || [];
+                                                const keys: Array<'a' | 'b' | 'c' | 'd'> = ['a', 'b', 'c', 'd'];
+                                                return {
+                                                    number: num,
+                                                    prompt: q ? cleanQuestionContentForWord(q.content || '') : '',
+                                                    items: keys.map((k, kIdx) => {
+                                                        const o = opts[kIdx];
+                                                        const ans: Part2Choice = o ? (o.isCorrect ? 'D' : 'S') : '';
+                                                        return {
+                                                            key: k,
+                                                            prompt: o?.text || '',
+                                                            correctAnswer: ans,
+                                                        };
+                                                    }),
+                                                };
+                                            });
+
+                                            const essayPrompt = essayList
+                                                .map((q, i) => `Câu ${17 + i} (${q.points ?? 1}đ): ${cleanQuestionContentForWord(q.content || '')}`)
+                                                .join('\n\n');
+
+                                            const importPaper: OmrPaperConfig = {
+                                                examCode,
+                                                label: `Khối ${safeGrade} - Đề ${isVariantB ? 'B' : 'A'}`,
+                                                grade: safeGrade,
+                                                variant: isVariantB ? 'B' : 'A',
+                                                essayPrompt,
+                                                part1,
+                                                part2,
+                                            };
+
+                                            navigate('/omr', {
+                                                state: {
+                                                    importPaper,
+                                                    importTitle: `${headerInfo.tenKyThi || 'Kiểm tra định kỳ'} — ${headerInfo.monHoc || `Tin học ${safeGrade}`}`,
+                                                    importSubject: headerInfo.monHoc || `Tin học ${safeGrade}`,
+                                                },
+                                            });
+                                        }}
+                                        className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg flex items-center gap-1.5 text-xs font-semibold transition-colors shadow-sm cursor-pointer"
+                                        title="Đẩy trực tiếp đề này sang Module Chấm phiếu OMR thành Đề gốc 4 số"
+                                    >
+                                        <ScanLine size={13} /> Chấm OMR từ đề này
                                     </button>
 
                                     <button

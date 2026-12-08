@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { FilePlus, GitGraph, LayoutGrid, ArrowUpRight, Database, FileCheck, Layers, BookOpen } from 'lucide-react';
+import { FilePlus, GitGraph, LayoutGrid, ArrowUpRight, Database, FileCheck, Layers, BookOpen, ScanLine } from 'lucide-react';
 import { FeatureCardProps } from '../types';
 import { getStorageStats } from '../services/database/dbService';
 import { ReviewGuideModal } from './ReviewGuideModal';
@@ -160,6 +160,15 @@ const Dashboard: React.FC = () => {
             description="Sinh đề bám sát ma trận, trộn đa mã đề và xuất bộ Đề thi + Hướng dẫn chấm .docx chuẩn."
             icon={<GitGraph size={20} />}
             badge={`${stats.examCount} đề`}
+          />
+
+          <WorkspaceCard
+            to="/omr"
+            step="Bước 4"
+            title="Chấm Phiếu OMR & Hậu Kiểm"
+            description="Trộn đề 3 số, phát đề theo nhóm, quét phiếu PDF/ảnh trên trình duyệt, khóa SHA-256 & xuất gói hậu kiểm ZIP."
+            icon={<ScanLine size={20} />}
+            badge="TT 89/2026"
           />
 
           <button

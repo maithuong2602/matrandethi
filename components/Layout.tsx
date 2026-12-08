@@ -3,7 +3,7 @@ import { Outlet, Link, useLocation } from 'react-router-dom';
 import { 
   Home, FilePlus, GitGraph, LayoutGrid, ChevronRight, Settings, Key, 
   Check, X, ExternalLink, RefreshCw, Zap, CheckCircle2, AlertCircle,
-  Database, Cloud, Download, Upload, HardDrive, FolderArchive, ShieldCheck, UserCheck, Plus, Trash2, BookOpen
+  Database, Cloud, Download, Upload, HardDrive, FolderArchive, ShieldCheck, UserCheck, Plus, Trash2, BookOpen, ScanLine
 } from 'lucide-react';
 import { ReviewGuideModal } from './ReviewGuideModal';
 import { getCustomApiKey } from '../services/geminiService';
@@ -268,6 +268,7 @@ const Layout: React.FC = () => {
       case '/questions': return 'Thêm & Chuẩn Hóa Câu Hỏi';
       case '/create-exam': return 'Tạo Đề Thi';
       case '/matrix': return 'Xây Dựng Ma Trận';
+      case '/omr': return 'Chấm Phiếu OMR & Hậu Kiểm';
       default: return '';
     }
   };
@@ -276,6 +277,7 @@ const Layout: React.FC = () => {
     { path: '/questions', icon: <FilePlus size={20} />, label: 'Câu Hỏi' },
     { path: '/matrix', icon: <LayoutGrid size={20} />, label: 'Ma Trận' },
     { path: '/create-exam', icon: <GitGraph size={20} />, label: 'Tạo Đề' },
+    { path: '/omr', icon: <ScanLine size={20} />, label: 'Chấm OMR' },
   ];
 
   return (

@@ -4,6 +4,7 @@ import Dashboard from './components/Dashboard';
 import QuestionManager from './pages/QuestionManager';
 import ExamGenerator from './pages/ExamGenerator';
 import MatrixBuilder from './pages/MatrixBuilder';
+import OmrGradingPage from './pages/OmrGradingPage';
 import Layout from './components/Layout';
 
 const App: React.FC = () => {
@@ -18,6 +19,7 @@ const App: React.FC = () => {
           <Route path="/questions" element={<QuestionManager />} />
           <Route path="/create-exam" element={<ExamGenerator />} />
           <Route path="/matrix" element={<MatrixBuilder />} />
+          <Route path="/omr" element={<OmrGradingPage />} />
         </Route>
       </Routes>
     </HashRouter>
