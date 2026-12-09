@@ -81,16 +81,22 @@ describe('Curriculum JSON Service (3-level CV 7991 NB/TH/VD)', () => {
     expect(matrix.newFormatRows?.[1].sa.VD.count).toBe(0);
   });
 
-  it('builds 3-level CV 7991 prompt without VDC field for any subject', () => {
-    const prompt = buildMultiSubjectCurriculumJsonPrompt({
+  it('builds universal auto-detect 3-level CV 7991 prompt without VDC or hardcoded subject', () => {
+    const autoPrompt = buildMultiSubjectCurriculumJsonPrompt();
+    expect(autoPrompt).toContain('TỰ ĐỘNG NHẬN DIỆN');
+    expect(autoPrompt).toContain('KHÔNG hỏi lại');
+    expect(autoPrompt).toContain('KHÔNG tạo trường `VDC`');
+    expect(autoPrompt).toContain('"units"');
+    expect(autoPrompt).not.toContain('Toán Lớp 8');
+    expect(autoPrompt).not.toContain('"series"');
+    expect(autoPrompt).not.toContain('"VDC"');
+
+    const specificPrompt = buildMultiSubjectCurriculumJsonPrompt({
       subject: 'Khoa học tự nhiên',
       grade: '7',
       chapterScope: 'Chương 1 đến Chương 4',
     });
-    expect(prompt).toContain('Khoa học tự nhiên');
-    expect(prompt).toContain('KHÔNG tạo trường `VDC`');
-    expect(prompt).toContain('"units"');
-    expect(prompt).not.toContain('"series"');
-    expect(prompt).not.toContain('"VDC"');
+    expect(specificPrompt).toContain('Khoa học tự nhiên');
+    expect(specificPrompt).toContain('Lớp 7');
   });
 });

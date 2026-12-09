@@ -59,10 +59,10 @@ export const CurriculumJsonImportModal: React.FC<CurriculumJsonImportModalProps>
   const [parseError, setParseError] = useState<string>('');
   const [selectedLessonIds, setSelectedLessonIds] = useState<string[]>([]);
 
-  // Prompt state
-  const [promptSubject, setPromptSubject] = useState<string>('Toán');
-  const [promptGrade, setPromptGrade] = useState<string>('8');
-  const [promptScope, setPromptScope] = useState<string>('Học kì I (từ Chương 1 đến Chương 3)');
+  // Prompt state (mặc định Tự động theo tài liệu để môn nào cũng dùng được ngay mà không bị xung đột)
+  const [promptSubject, setPromptSubject] = useState<string>('Tự động theo tài liệu');
+  const [promptGrade, setPromptGrade] = useState<string>('auto');
+  const [promptScope, setPromptScope] = useState<string>('Toàn bộ nội dung có trong tài liệu đính kèm');
   const [copiedPrompt, setCopiedPrompt] = useState<boolean>(false);
 
   // Library state
@@ -405,29 +405,32 @@ export const CurriculumJsonImportModal: React.FC<CurriculumJsonImportModalProps>
             <div className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-600 mb-1">Môn học</label>
+                  <label className="block text-[11px] font-bold text-slate-600 mb-1">Môn học (tùy chọn)</label>
                   <input
                     list="curriculum-subject-list"
                     value={promptSubject}
                     onChange={(e) => setPromptSubject(e.target.value)}
+                    placeholder="Tự động theo tài liệu..."
                     className="w-full min-h-[40px] px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-300 text-xs font-semibold"
                   />
                   <datalist id="curriculum-subject-list">
+                    <option value="Tự động theo tài liệu" />
                     {SUBJECT_PRESETS.map((s) => (
                       <option key={s} value={s} />
                     ))}
                   </datalist>
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-600 mb-1">Khối lớp</label>
+                  <label className="block text-[11px] font-bold text-slate-600 mb-1">Khối lớp (tùy chọn)</label>
                   <select
                     value={promptGrade}
                     onChange={(e) => setPromptGrade(e.target.value)}
                     className="w-full min-h-[40px] px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-300 text-xs font-semibold"
                   >
+                    <option value="auto">Tự động theo tài liệu</option>
                     {['6', '7', '8', '9', '10', '11', '12'].map((g) => (
                       <option key={g} value={g}>
-                        Lớp {g}
+                        Chỉ trích xuất Lớp {g}
                       </option>
                     ))}
                   </select>
@@ -450,7 +453,12 @@ export const CurriculumJsonImportModal: React.FC<CurriculumJsonImportModalProps>
                 <div className="flex flex-wrap gap-2">
                   <button
                     type="button"
-                    onClick={() => downloadSampleCurriculumJson(promptSubject, promptGrade)}
+                    onClick={() =>
+                      downloadSampleCurriculumJson(
+                        /^tự động/i.test(promptSubject) ? 'MonHoc' : promptSubject,
+                        promptGrade === 'auto' ? '8' : promptGrade
+                      )
+                    }
                     className="min-h-[40px] px-3.5 py-1.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
                   >
                     <Download className="w-4 h-4" />

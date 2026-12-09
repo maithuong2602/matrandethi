@@ -474,50 +474,69 @@ export function buildMatrixDataFromCurriculumBook(
 
 /**
  * Sinh Prompt AI đa môn chuẩn 3 mức độ CV 7991 (NB / TH / VD — KHÔNG CÓ VDC, KHÔNG cần series)
- * Nguồn Yêu cầu cần đạt (YCCĐ) bám chuẩn Chương trình GDPT 2018 (TT 32/2018/TT-BGDĐT) & Kế hoạch giáo dục môn học (Phụ lục 1 CV 5512)
+ * Mặc định TỰ ĐỘNG NHẬN DIỆN Môn học, Khối lớp & Phạm vi từ tài liệu đính kèm để dùng cho MỌI MÔN mà không bị xung đột.
  */
-export function buildMultiSubjectCurriculumJsonPrompt(opts: {
-  subject: string;
-  grade: string;
+export function buildMultiSubjectCurriculumJsonPrompt(opts?: {
+  subject?: string;
+  grade?: string;
   chapterScope?: string;
 }): string {
-  const subj = opts.subject.trim() || 'Toán';
-  const grade = opts.grade.trim() || '8';
-  const scope = (opts.chapterScope || 'Toàn bộ các Chương / Chủ đề / Unit trong tài liệu đính kèm').trim();
+  const rawSubj = (opts?.subject || '').trim();
+  const rawGrade = (opts?.grade || '').trim();
+  const rawScope = (opts?.chapterScope || '').trim();
+
+  const isAutoSubj = !rawSubj || /^tự động/i.test(rawSubj);
+  const isAutoGrade = !rawGrade || /^tự động|^auto/i.test(rawGrade);
+  const isAutoScope = !rawScope || /^toàn bộ/i.test(rawScope);
+
+  const subjectLine = isAutoSubj
+    ? '**TỰ ĐỘNG NHẬN DIỆN chính xác Tên môn học từ tài liệu đính kèm**'
+    : `môn **${rawSubj}**`;
+  const gradeLine = isAutoGrade
+    ? '**TỰ ĐỘNG NHẬN DIỆN Khối lớp từ tài liệu đính kèm** (nếu tài liệu chứa nhiều khối lớp, hãy trích xuất tất cả hoặc lớp chính được nhắc tới)'
+    : `**Lớp ${rawGrade}**`;
+  const scopeLine = isAutoScope
+    ? 'Toàn bộ các Chương / Chủ đề / Mạch nội dung / Unit có trong tài liệu đính kèm'
+    : rawScope;
+
+  const metaSubjPlaceholder = isAutoSubj ? '<Tự điền tên môn học từ tài liệu>' : rawSubj;
+  const metaGradePlaceholder = isAutoGrade ? '<Tự điền số khối lớp, VD: 8>' : rawGrade;
+  const lessonIdPrefix = isAutoGrade ? 'L8' : `L${rawGrade}`;
 
   return `# VAI TRÒ
-Bạn là Chuyên gia Chương trình GDPT 2018 (Thông tư 32/2018/TT-BGDĐT) & Khảo thí theo Công văn 7991/BGDĐT. Nhiệm vụ của bạn là chuyển đổi **Chương trình môn học / Kế hoạch dạy học (Phụ lục 1 CV 5512)** môn **${subj} Lớp ${grade}** thành **01 tệp JSON chuẩn Yêu cầu cần đạt (YCCĐ)** để nạp trực tiếp vào hệ thống Ngân hàng Câu hỏi & Ma trận (ExamMaster Pro).
+Bạn là Chuyên gia Chương trình GDPT 2018 (Thông tư 32/2018/TT-BGDĐT) & Khảo thí theo Công văn 7991/BGDĐT. Nhiệm vụ của bạn là đọc **bất kỳ tài liệu Chương trình môn học / Kế hoạch dạy học (Phụ lục 1 CV 5512)** nào tôi đính kèm và chuyển đổi sang **01 tệp JSON chuẩn Yêu cầu cần đạt (YCCĐ)** để nạp trực tiếp vào hệ thống Ngân hàng Câu hỏi & Ma trận (ExamMaster Pro).
 
 # QUY TẮC BẮT BUỘC
-1. **Chỉ xuất DUY NHẤT 01 khối JSON hợp lệ** (bọc trong \`\`\`json ... \`\`\`), không viết lời chào hay giải thích bên ngoài.
-2. **TUYỆT ĐỐI CHỈ DÙNG 3 MỨC ĐỘ NHẬN THỨC CHUẨN CV 7991:**
+1. **Ưu tiên tuyệt đối tài liệu đính kèm — KHÔNG hỏi lại:** Tự động nhận diện đúng Tên môn học (${subjectLine}) và Khối lớp (${gradeLine}) trực tiếp từ nội dung tệp tôi gửi kèm, điền vào \`bookMeta.subject\` và \`bookMeta.grade\` rồi xuất JSON ngay lập tức.
+2. **Chỉ xuất DUY NHẤT 01 khối JSON hợp lệ** (bọc trong \`\`\`json ... \`\`\`), không viết lời chào, không hỏi xác nhận hay giải thích ngoài JSON.
+3. **TUYỆT ĐỐI CHỈ DÙNG 3 MỨC ĐỘ NHẬN THỨC CHUẨN CV 7991:**
    - \`NB\` (Biết / Nhận biết) — đánh mã \`1.1\`, \`1.2\`...
    - \`TH\` (Hiểu / Thông hiểu) — đánh mã \`2.1\`, \`2.2\`...
    - \`VD\` (Vận dụng) — đánh mã \`3.1\`, \`3.2\`...
    - **KHÔNG tạo trường \`VDC\` (đã bỏ Vận dụng cao).** Mọi yêu cầu thực hành, tổng hợp, giải quyết vấn đề thực tiễn đều xếp vào \`VD\`.
-3. **Nguồn chuẩn của Yêu cầu cần đạt (YCCĐ):** YCCĐ phải trích xuất chính xác theo **Chương trình GDPT 2018** và **Kế hoạch giáo dục môn học (Phụ lục 1 CV 5512)** tôi đính kèm/dán bên dưới (KHÔNG tự suy diễn hoặc bịa đặt ngoài chương trình). Nếu một bài không có YCCĐ ở mức nào thì để mảng rỗng \`[]\`.
-4. **Tên phân mục linh hoạt theo đúng đặc thù môn học:** Trong trường \`unitTitle\`, giữ nguyên tên phân mục đúng của môn học đó (VD: *Chương 1: ...* với Toán; *Chủ đề 1: ...* với Tin học/KHTN; *Unit 1: ...* với Tiếng Anh; *Bài 1 / Thể loại: ...* với Ngữ văn). Nếu không chia Chương/Chủ đề mà chỉ có danh sách Bài, gom vào 1 phần tử \`units\` chung theo Học kì.
-5. **Hỗ trợ mọi môn học:** Gợi ý rõ dạng câu hỏi phù hợp trong \`recommendedQuestionTypes\` (\`single-choice\`, \`true-false\`, \`short-answer\`, \`essay\`).
+4. **Nguồn chuẩn của Yêu cầu cần đạt (YCCĐ):** Trích xuất chính xác theo **Chương trình GDPT 2018 / Kế hoạch giáo dục môn học (Phụ lục 1 CV 5512)** trong tài liệu đính kèm (không tự bịa). Nếu một bài/nội dung không có YCCĐ ở mức nào thì để mảng rỗng \`[]\`.
+5. **Tên phân mục linh hoạt theo đúng đặc thù từng môn học:** Trong trường \`unitTitle\`, giữ nguyên đúng tên gọi của môn đó (*Chương*, *Chủ đề*, *Mạch nội dung*, *Unit*, *Bài / Thể loại*...).
+6. **Hỗ trợ mọi môn học:** Gợi ý rõ dạng câu hỏi phù hợp trong \`recommendedQuestionTypes\` (\`single-choice\`, \`true-false\`, \`short-answer\`, \`essay\`).
 
 # CẤU TRÚC JSON BẮT BUỘC
 \`\`\`json
 {
   "schemaVersion": "2.1",
   "bookMeta": {
-    "subject": "${subj}",
-    "grade": "${grade}",
+    "subject": "${metaSubjPlaceholder}",
+    "grade": "${metaGradePlaceholder}",
     "semesterScope": "Cả năm"
   },
   "units": [
     {
       "unitId": "U1",
-      "unitTitle": "Chương 1 / Chủ đề 1 / Unit 1: TÊN ĐÚNG THEO KẾ HOẠCH DẠY HỌC",
+      "unitTitle": "Tên Chương / Chủ đề / Mạch nội dung / Unit đúng theo tài liệu",
       "defaultCompetency": "",
       "lessons": [
         {
-          "lessonId": "L${grade}_B01",
+          "lessonId": "${lessonIdPrefix}_B01",
           "lessonNumber": "1",
-          "lessonTitle": "Bài 1: Tên bài học / đơn vị kiến thức theo Kế hoạch dạy học",
+          "lessonTitle": "Tên bài học / đơn vị kiến thức đúng theo tài liệu",
           "semester": 1,
           "keywords": ["từ khóa 1", "tu khoa 1"],
           "summary": "Tóm tắt trọng tâm cần đạt của bài (2-3 câu).",
@@ -535,7 +554,7 @@ Bạn là Chuyên gia Chương trình GDPT 2018 (Thông tư 32/2018/TT-BGDĐT) &
 \`\`\`
 
 # PHẠM VI CẦN TRÍCH XUẤT
-Hãy trích xuất: **${scope}** từ tài liệu **Chương trình GDPT 2018 / Kế hoạch dạy học (Phụ lục 1 CV 5512)** môn **${subj} ${grade}** tôi gửi kèm dưới đây thành đúng JSON hợp lệ trên.`;
+Hãy trích xuất: **${scopeLine}** từ tài liệu tôi gửi kèm bên dưới thành đúng cấu trúc JSON hợp lệ ở trên.`;
 }
 
 /**
