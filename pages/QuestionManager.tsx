@@ -1282,12 +1282,11 @@ const QuestionManager: React.FC = () => {
 
       let formatExample = '';
       if (genType === 'true-false') {
-          formatExample = `Tình huống 1: ${tagSample} [Mô tả tình huống cụ thể khai thác trực tiếp từ tài liệu nguồn đính kèm, đủ thông tin để học sinh phân tích.]
-Câu 1. Xác định tính đúng hoặc sai của các phát biểu sau:
-a) [Phát biểu thứ nhất bám sát tình huống và nguồn tài liệu] [Đúng]
-b) [Phát biểu thứ hai bám sát tình huống và nguồn tài liệu] [Sai]
-c) [Phát biểu thứ ba bám sát tình huống và nguồn tài liệu] [Đúng]
-d) [Phát biểu thứ tư bám sát tình huống và nguồn tài liệu] [Sai]`;
+          formatExample = `Câu 1: ${tagSample} [Đoạn tình huống thực tế ngắn gọn 1–2 câu (có thể kèm dữ liệu cụ thể như danh sách số, tên tệp, biểu thức...) để học sinh phân tích:]
+a) [Phát biểu đúng về khái niệm/đặc điểm cốt lõi bám sát tình huống] [Đúng]
+b) [Phát biểu sai dùng bẫy đảo ngược vai trò hoặc phủ định điều kiện cốt lõi] [Sai]
+c) [Phát biểu đúng ở mức Thông hiểu/Vận dụng phân tích từ tình huống] [Đúng]
+d) [Phát biểu sai về hệ quả/kết quả tính toán hoặc bước chạy thuật toán] [Sai]`;
       } else if (genType === 'short-answer' || genType === 'fill-blank') {
           formatExample = `Câu 1: ${tagSample} [Nội dung câu hỏi trả lời ngắn / điền khuyết bám sát nguồn tài liệu?]\nĐáp án: [Nội dung đáp án ngắn gọn]`;
       } else if (genType === 'essay') {
@@ -1330,7 +1329,11 @@ QUY TẮC ĐỊNH DẠNG ĐẦU RA BẮT BUỘC ĐỂ PHẦN MỀM TỰ ĐỘNG 
 2. Đầu mỗi câu hỏi (hoặc ngay sau chữ "Tình huống X:") BẮT BUỘC gắn đúng nhãn mức độ và mã YCCĐ trong ngoặc vuông, ví dụ: [NB - 1.1], [TH - 2.1], [VD - 3.1].
 3. Đánh dấu đáp án đúng:
    - Trắc nghiệm 4 lựa chọn: Đặt dấu sao (*) ngay trước chữ cái của phương án đúng (VD: *A. hoặc *B. hoặc *C. hoặc *D.).
-   - Trắc nghiệm Đúng/Sai: Ghi "Tình huống X: [Mức độ - Mã YCCĐ] ...", dòng tiếp theo "Câu X. Xác định tính đúng hoặc sai của các phát biểu sau:", tiếp theo 4 ý a), b), c), d) có [Đúng] hoặc [Sai] ở cuối mỗi ý.
+   - Trắc nghiệm Đúng/Sai (CHUẨN CV 7991 — 2 Đúng / 2 Sai mỗi câu):
+     + Viết thẳng "Câu X: [Mức độ - Mã YCCĐ] <Đoạn tình huống thực tế 1–2 câu gắn bối cảnh/dữ liệu cụ thể>" (KHÔNG viết thêm dòng lặp "Xác định tính đúng hoặc sai của các phát biểu sau:").
+     + Theo sau là đúng 4 ý a), b), c), d), cuối mỗi ý ghi [Đúng] hoặc [Sai].
+     + BẮT BUỘC mỗi câu có đúng 2 ý [Đúng] và 2 ý [Sai], hoán đổi thứ tự linh hoạt giữa các câu (VD: Đ-S-Đ-S, Đ-Đ-S-S, S-Đ-S-Đ, S-Đ-Đ-S).
+     + Ý [Sai] phải dùng bẫy sư phạm sắc nét (đảo ngược vai trò khái niệm, phủ định điều kiện bắt buộc, hoặc sai lệch kết quả tính toán/số bước chạy), tuyệt đối không viết câu sai ngớ ngẩn.
    - Trả lời ngắn / Điền khuyết: Xuống dòng ghi "Đáp án: <câu trả lời>".
    - Tự luận: Đầu câu có [TL][Mức độ - Mã YCCĐ], chia ý a), b), c), d) kèm "Hướng dẫn chấm:" ghi rõ điểm từng ý.
 
