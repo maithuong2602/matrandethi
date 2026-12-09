@@ -21,21 +21,30 @@ export interface OmrPart2Question {
   items: OmrPart2SubItem[];
 }
 
+export interface OmrPart3ShortAnswerQuestion {
+  number: number; // VD: 17, 18, 19, 20...
+  prompt: string; // Nội dung câu hỏi Điền khuyết / Trả lời ngắn
+  correctAnswer: string; // Đáp án chuẩn (nhiều phương án tương đương phân cách bằng ;)
+  points?: number; // Điểm mỗi câu (mặc định 0.25 hoặc 0.5)
+}
+
 export interface OmrPaperConfig {
   examCode: string; // e.g. '0901', '0902', '0802'
   label: string; // e.g. 'Khối 9 - Đề A'
   grade?: number | null;
   variant?: string; // 'A', 'B', ...
   sourceExamCode?: string; // Nếu là mã đề được xáo từ 1 đề gốc (VD: '0901')
-  essayPrompt?: string; // Nội dung Phần III - Tự luận (VD: Câu 17...)
+  essayPrompt?: string; // Nội dung Phần Tự luận (VD: Câu 17...)
   part1: OmrPart1Question[]; // 12 questions
   part2: OmrPart2Question[]; // 4 questions (13..16)
+  part3ShortAnswer?: OmrPart3ShortAnswerQuestion[]; // Mở rộng đa môn: Điền khuyết / Trả lời ngắn
 }
 
 export interface OmrScoringConfig {
   part1PointsPerQuestion: number; // default 0.25
   part2Mode: Part2ScoringMode; // default 'PER_ITEM' (0.25 per item)
   part2PointsPerItem: number; // default 0.25
+  part3PointsPerQuestion?: number; // default 0.25 (Điền khuyết / Trả lời ngắn)
   essayMaxPoints: number; // default 3.0
 }
 

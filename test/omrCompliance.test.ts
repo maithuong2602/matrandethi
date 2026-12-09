@@ -14,6 +14,10 @@ import {
   saveOmrExam,
   stripBase64FromOmrExam,
 } from '../services/omr/omrStorageService';
+import {
+  buildUniversalAiExamPrompt,
+  parseOmrExamFromCsvText,
+} from '../services/omr/omrTemplateAndPromptService';
 import { createEmptyPaper, DEFAULT_SCORING_CONFIG, type OmrExam } from '../services/omr/omrV32';
 
 function makeSampleExam(): OmrExam {
@@ -132,5 +136,40 @@ describe('OMR Browser Compliance & Lock Service', () => {
     expect(locked.sheets[0].integrityHash).toMatch(/^[0-9a-f]{64}$/);
 
     await expect(saveOmrExam({ ...locked, title: 'Sửa lậu' })).rejects.toThrow(/Read-only/);
+  });
+
+  it('builds universal AI prompt and parses CSV output including P3 Short Answer / Fill-in-the-blank', () => {
+    const prompt = buildUniversalAiExamPrompt({
+      subject: 'Toán',
+      grade: '9',
+      examCode: '0901',
+      includeShortAnswer: true,
+      includeEssay: true,
+    });
+    expect(prompt).toContain('Phan,So_Cau,Noi_Dung_Cau_Hoi');
+    expect(prompt).toContain('Điền khuyết / Trả lời ngắn');
+    expect(prompt).toContain('0901');
+
+    const aiOutput = [
+      '```csv',
+      'Phan,So_Cau,Noi_Dung_Cau_Hoi,Phuong_An_A_hoac_Ya,Phuong_An_B_hoac_Yb,Phuong_An_C_hoac_Yc,Phuong_An_D_hoac_Yd,Dap_An_Dung,Diem,Ma_De,Mon_Hoc',
+      'P1,1,"Căn bậc hai số học của 9 là?",-3,3,9,81,B,0.25,0901,Toán 9',
+      'P2,13,"Cho hàm số y = 2x + 1",Đồ thị đi qua (0;1),Hệ số góc bằng 1,Hàm số đồng biến,Cắt trục hoành tại (1;0),D-S-D-S,1.0,0901,Toán 9',
+      'P3,17,"Điền số thích hợp: Nghiệm của phương trình 2x - 10 = 0 là ____.",,,,,5,0.5,0901,Toán 9',
+      'TL,18,"Giải hệ phương trình bậc nhất hai ẩn.",,,,,"x=2, y=3",2.0,0901,Toán 9',
+      '```',
+    ].join('\n');
+
+    const parsed = parseOmrExamFromCsvText(aiOutput, '0901');
+    expect(parsed.examCode).toBe('0901');
+    expect(parsed.subject).toBe('Toán 9');
+    expect(parsed.stats.part1QuestionsFound).toBe(1);
+    expect(parsed.stats.part1AnswersFound).toBe(1);
+    expect(parsed.paper.part1[0].correctAnswer).toBe('B');
+    expect(parsed.stats.part2QuestionsFound).toBe(1);
+    expect(parsed.stats.part2AnswersFound).toBe(4);
+    expect(parsed.stats.part3ShortAnswerFound).toBe(1);
+    expect(parsed.paper.part3ShortAnswer?.[0].correctAnswer).toBe('5');
+    expect(parsed.paper.essayPrompt).toContain('Giải hệ phương trình');
   });
 });

@@ -126,6 +126,13 @@ export function shuffleOmrPaper(
   const baseTag = source.variant ? `Đề ${source.variant}` : `Đề gốc ${source.examCode}`;
   const defaultLabel = [gradeLabel, `${baseTag} (Mã ${cleanCode})`].filter(Boolean).join(' - ');
 
+  const part3ShortAnswer = Array.isArray(source.part3ShortAnswer) && source.part3ShortAnswer.length > 0
+    ? (opts.shufflePart1Order ? fisherYates(source.part3ShortAnswer) : [...source.part3ShortAnswer]).map((q, idx) => ({
+        ...q,
+        number: 17 + idx,
+      }))
+    : undefined;
+
   return {
     examCode: cleanCode,
     label: opts.label || defaultLabel,
@@ -135,6 +142,7 @@ export function shuffleOmrPaper(
     essayPrompt: source.essayPrompt || '',
     part1,
     part2,
+    ...(part3ShortAnswer ? { part3ShortAnswer } : {}),
   };
 }
 
@@ -256,12 +264,31 @@ export function openPrintableShuffledPapersWindow(params: {
         })
         .join('');
 
+      const p3List = Array.isArray(paper.part3ShortAnswer) ? paper.part3ShortAnswer.filter((q) => q.prompt?.trim()) : [];
+      const p3Points = p3List.reduce((sum, q) => sum + (q.points ?? (exam.scoring?.part3PointsPerQuestion ?? 0.25)), 0);
+      const shortAnswerHtml = p3List.length > 0
+        ? `<section class="section">
+            <h2 class="sec-title">III. TRẮC NGHIỆM TRẢ LỜI NGẮN / ĐIỀN KHUYẾT (${p3Points.toFixed(1).replace('.', ',')} điểm)</h2>
+            <p class="sec-note">Thí sinh điền kết quả ngắn gọn vào chỗ trống tương ứng:</p>
+            ${p3List
+              .map(
+                (q) => `<div class="q-block">
+                  <div class="q-title"><strong>Câu ${q.number}.</strong> ${escapeHtml(q.prompt)}</div>
+                  <div style="margin:4px 0 6px 14px; font-style:italic;">Trả lời: ............................................................................................</div>
+                </div>`
+              )
+              .join('')}
+          </section>`
+        : '';
+
       const rawEssay = String(paper.essayPrompt || '').trim();
       const hasFlowchartFrame = /vẽ\s+sơ\s+đồ\s+khối\s+vào\s+khung/i.test(rawEssay);
       const cleanedEssay = rawEssay.replace(/\|\s*Vẽ sơ đồ khối vào khung dưới đây\s*:?\s*\|/gi, '').trim();
-      const essayHtml = rawEssay
-        ? `<section class="section">
-            <h2 class="sec-title">III. TỰ LUẬN (${essayMax.toFixed(1).replace('.', ',')} điểm)</h2>
+      const essayRoman = p3List.length > 0 ? 'IV' : 'III';
+      const essayHtml = `${shortAnswerHtml}${
+        rawEssay
+          ? `<section class="section">
+            <h2 class="sec-title">${essayRoman}. TỰ LUẬN (${essayMax.toFixed(1).replace('.', ',')} điểm)</h2>
             <div class="essay-box">${escapeHtml(cleanedEssay).replace(/\n/g, '<br/>')}</div>
             ${
               hasFlowchartFrame
@@ -269,7 +296,8 @@ export function openPrintableShuffledPapersWindow(params: {
                 : ''
             }
           </section>`
-        : '';
+          : ''
+      }`;
 
       const variantTag = paper.variant ? `ĐỀ ${paper.variant}` : '';
       const isShuffled3 = String(paper.examCode || '').length === 3;

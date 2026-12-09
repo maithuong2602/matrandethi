@@ -58,8 +58,10 @@ import {
   type ClassGroupStudentInput,
 } from "../services/omr/omrPaperShuffler";
 import { exportClassOmrPdfsAsZip } from "../services/omr/omrPdfZipExporter";
-import { parseOmrExamFromText } from "../services/omr/omrExamParser";
+import { parseOmrExamFromText, type ParsedExamResult } from "../services/omr/omrExamParser";
+import { parseOmrExamFromSpreadsheet } from "../services/omr/omrTemplateAndPromptService";
 import { buildOmrAuditZipBlob } from "../services/omr/omrComplianceBrowser";
+import OmrUploadHubModal from "../components/omr/OmrUploadHubModal";
 import {
   readOmrEvidenceBytes,
   readOmrEvidenceDataUrl,
@@ -132,8 +134,9 @@ export default function OmrGradingPage() {
   const [lockingExam, setLockingExam] = useState<boolean>(false);
   const [exportingArchive, setExportingArchive] = useState<boolean>(false);
 
-  // Modal dán nhanh nội dung câu hỏi
+  // Modal dán nhanh nội dung câu hỏi & Modal Upload Đề (Excel/CSV mẫu + Prompt AI đa năng)
   const [showPasteQuestionsModal, setShowPasteQuestionsModal] = useState<boolean>(false);
+  const [showUploadHubModal, setShowUploadHubModal] = useState<boolean>(false);
   const [pasteText, setPasteText] = useState<string>("");
   const [statusBanner, setStatusBanner] = useState<string>("");
   const [parsingExam, setParsingExam] = useState<boolean>(false);
@@ -487,55 +490,72 @@ export default function OmrGradingPage() {
     setActivePaperCode(next[0].examCode);
   };
 
-  // Upload file Đề thật (.docx / .txt) -> Bóc tách trực tiếp trên trình duyệt bằng mammoth + parseOmrExamFromText
+  const applyParsedExamToActive = async (parsed: ParsedExamResult) => {
+    if (!activeExam) return;
+    const incomingPaper: OmrPaperConfig = parsed.paper;
+    const existingIdx = activeExam.papers.findIndex((p) => p.examCode === incomingPaper.examCode);
+    const nextPapers =
+      existingIdx >= 0
+        ? activeExam.papers.map((p, idx) => (idx === existingIdx ? incomingPaper : p))
+        : [...activeExam.papers, incomingPaper];
+
+    const shouldReplaceTitle =
+      !activeExam.title || activeExam.title.startsWith("Kiểm tra định kỳ (");
+
+    const nextExam: OmrExam = {
+      ...activeExam,
+      title: shouldReplaceTitle && parsed.title ? parsed.title : activeExam.title,
+      subject: parsed.subject || activeExam.subject,
+      papers: nextPapers,
+    };
+    setActiveExam(nextExam);
+    setActivePaperCode(incomingPaper.examCode);
+    await handleSaveExam(nextExam, true);
+
+    const st = parsed.stats;
+    const p3Note =
+      st.part3ShortAnswerFound && st.part3ShortAnswerFound > 0
+        ? ` • Điền khuyết: ${st.part3ShortAnswerFound} câu (${st.part3ShortAnswerAnswersFound || 0} đáp án)`
+        : "";
+    showToast(
+      `📄 Đã nạp & lưu đề ${incomingPaper.examCode} (${incomingPaper.label}): P1 ${st.part1QuestionsFound || 0}/12 (${st.part1AnswersFound || 0} ĐA) • P2 ${st.part2QuestionsFound || 0}/4 (${st.part2AnswersFound || 0} ý)${p3Note}!`
+    );
+  };
+
+  // Upload file Đề thật (.xlsx / .xls / .csv / .docx / .txt) -> Bóc tách trực tiếp trên trình duyệt
   const handleUploadExamFile = async (files: FileList | null) => {
     if (!files || files.length === 0 || !activeExam) return;
     const file = files[0];
     try {
       setParsingExam(true);
-      let rawText = "";
       const lowerName = file.name.toLowerCase();
-      if (lowerName.endsWith(".docx")) {
+      let parsed: ParsedExamResult;
+
+      if (lowerName.endsWith(".xlsx") || lowerName.endsWith(".xls") || lowerName.endsWith(".csv")) {
+        const arrayBuffer = await file.arrayBuffer();
+        parsed = parseOmrExamFromSpreadsheet(arrayBuffer, file.name, currentPaper?.examCode || "0901");
+      } else if (lowerName.endsWith(".docx")) {
         const arrayBuffer = await file.arrayBuffer();
         const result = await mammoth.extractRawText({ arrayBuffer });
-        rawText = result.value || "";
+        const rawText = result.value || "";
+        if (!rawText.trim()) {
+          alert("Không đọc được nội dung văn bản từ tệp Word.");
+          return;
+        }
+        parsed = parseOmrExamFromText(rawText, currentPaper?.examCode || "0901");
       } else if (lowerName.endsWith(".txt") || file.type.startsWith("text/")) {
-        rawText = await file.text();
+        const rawText = await file.text();
+        if (!rawText.trim()) {
+          alert("Tệp văn bản đang trống.");
+          return;
+        }
+        parsed = parseOmrExamFromText(rawText, currentPaper?.examCode || "0901");
       } else {
-        alert("Vui lòng chọn tệp đề thi định dạng .docx hoặc .txt (hoặc bấm nút 'Dán đề' để dán trực tiếp).");
+        alert("Vui lòng chọn tệp định dạng .xlsx, .xls, .csv, .docx hoặc .txt.");
         return;
       }
 
-      if (!rawText.trim()) {
-        alert("Không đọc được nội dung văn bản từ tệp đề thi.");
-        return;
-      }
-
-      const parsed = parseOmrExamFromText(rawText, currentPaper?.examCode || "0901");
-      const incomingPaper: OmrPaperConfig = parsed.paper;
-      const existingIdx = activeExam.papers.findIndex((p) => p.examCode === incomingPaper.examCode);
-      const nextPapers =
-        existingIdx >= 0
-          ? activeExam.papers.map((p, idx) => (idx === existingIdx ? incomingPaper : p))
-          : [...activeExam.papers, incomingPaper];
-
-      const shouldReplaceTitle =
-        !activeExam.title || activeExam.title.startsWith("Kiểm tra định kỳ (");
-
-      const nextExam: OmrExam = {
-        ...activeExam,
-        title: shouldReplaceTitle && parsed.title ? parsed.title : activeExam.title,
-        subject: parsed.subject || activeExam.subject,
-        papers: nextPapers,
-      };
-      setActiveExam(nextExam);
-      setActivePaperCode(incomingPaper.examCode);
-      await handleSaveExam(nextExam, true);
-
-      const st = parsed.stats;
-      showToast(
-        `📄 Đã tự nhận & lưu vĩnh viễn đề ${incomingPaper.examCode} (${incomingPaper.label}): Phần I ${st.part1QuestionsFound || 0}/12 câu (${st.part1AnswersFound || 0} đáp án) • Phần II ${st.part2QuestionsFound || 0}/4 câu, ${st.part2SubItemsFound || 0}/16 ý (${st.part2AnswersFound || 0} đáp án)!`
-      );
+      await applyParsedExamToActive(parsed);
     } catch (err: any) {
       alert("Lỗi khi tải lên file đề thi: " + (err?.message || "Không rõ"));
     } finally {
@@ -1538,16 +1558,16 @@ export default function OmrGradingPage() {
                       <input
                         ref={examFileInputRef}
                         type="file"
-                        accept=".docx,.pdf,.txt"
+                        accept=".xlsx,.xls,.csv,.docx,.txt"
                         onChange={(e) => handleUploadExamFile(e.target.files)}
                         className="hidden"
                       />
                       <button
                         type="button"
                         disabled={parsingExam}
-                        onClick={() => examFileInputRef.current?.click()}
-                        className="min-h-[44px] px-3.5 py-2 rounded-xl bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-xs cursor-pointer disabled:opacity-50"
-                        title="Tải lên file Word (.docx) hoặc PDF đề kiểm tra (có kèm Hướng dẫn chấm) để tự động nhận Mã đề, câu hỏi và đáp án"
+                        onClick={() => setShowUploadHubModal(true)}
+                        className="min-h-[44px] px-3.5 py-2 rounded-xl bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-sm cursor-pointer disabled:opacity-50"
+                        title="Tải lên file Excel/CSV/Word, tải file mẫu kèm hướng dẫn hoặc sinh Prompt AI chuẩn định dạng"
                       >
                         <Upload className="w-4 h-4" />
                         <span>{parsingExam ? "Đang phân tích..." : "Upload Đề"}</span>
@@ -1926,11 +1946,126 @@ export default function OmrGradingPage() {
                         </div>
                       </div>
 
-                      {/* PHẦN III: TỰ LUẬN (hiển thị cho HS khi trả bài & in bộ đề xáo) */}
+                      {/* PHẦN III (MỞ RỘNG ĐA MÔN): ĐIỀN KHUYẾT / TRẢ LỜI NGẮN */}
+                      <div className="xl:col-span-2 pt-2 border-t border-slate-200 dark:border-slate-800 space-y-2.5">
+                        <div className="flex items-center justify-between gap-2 flex-wrap">
+                          <div>
+                            <h3 className="text-xs font-black uppercase tracking-wider text-amber-700 dark:text-amber-400">
+                              Phần III (Mở rộng đa môn) — Điền khuyết / Trả lời ngắn ({(currentPaper.part3ShortAnswer || []).length} câu)
+                            </h3>
+                            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                              Dành cho các môn Toán, KHTN, Tiếng Anh, Địa lí... (để trống nếu môn Tin học không dùng dạng này).
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            disabled={Boolean(activeExam.isLocked)}
+                            onClick={() =>
+                              updateCurrentPaper((p) => {
+                                const prev = p.part3ShortAnswer || [];
+                                const nextNum = prev.length > 0 ? Math.max(...prev.map((q) => q.number)) + 1 : 17;
+                                return {
+                                  ...p,
+                                  part3ShortAnswer: [
+                                    ...prev,
+                                    { number: nextNum, prompt: "", correctAnswer: "", points: activeExam.scoring.part3PointsPerQuestion ?? 0.25 },
+                                  ],
+                                };
+                              })
+                            }
+                            className="min-h-[40px] px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 text-xs font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                          >
+                            <Plus className="w-3.5 h-3.5" />
+                            <span>Thêm câu điền khuyết</span>
+                          </button>
+                        </div>
+
+                        {(currentPaper.part3ShortAnswer || []).length > 0 && (
+                          <div className="space-y-2">
+                            {(currentPaper.part3ShortAnswer || []).map((sq, sIdx) => (
+                              <div
+                                key={`${sq.number}_${sIdx}`}
+                                className="p-3 rounded-xl bg-amber-50/40 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800/60 grid grid-cols-1 md:grid-cols-12 gap-2 items-center"
+                              >
+                                <div className="md:col-span-6 flex items-center gap-2">
+                                  <span className="text-xs font-black text-amber-800 dark:text-amber-300 shrink-0">
+                                    Câu {sq.number}.
+                                  </span>
+                                  <input
+                                    type="text"
+                                    value={sq.prompt}
+                                    onChange={(e) =>
+                                      updateCurrentPaper((p) => ({
+                                        ...p,
+                                        part3ShortAnswer: (p.part3ShortAnswer || []).map((it, idx) =>
+                                          idx === sIdx ? { ...it, prompt: e.target.value } : it
+                                        ),
+                                      }))
+                                    }
+                                    placeholder="Nội dung câu điền khuyết (dùng ____ cho chỗ trống)..."
+                                    className="flex-1 min-w-0 min-h-[40px] px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-xs"
+                                  />
+                                </div>
+                                <div className="md:col-span-4">
+                                  <input
+                                    type="text"
+                                    value={sq.correctAnswer}
+                                    onChange={(e) =>
+                                      updateCurrentPaper((p) => ({
+                                        ...p,
+                                        part3ShortAnswer: (p.part3ShortAnswer || []).map((it, idx) =>
+                                          idx === sIdx ? { ...it, correctAnswer: e.target.value } : it
+                                        ),
+                                      }))
+                                    }
+                                    placeholder="Đáp án đúng (nhiều đáp án cách bởi ;)"
+                                    className="w-full min-h-[40px] px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-950 border border-emerald-300 dark:border-emerald-800 text-xs font-semibold text-emerald-800 dark:text-emerald-300"
+                                  />
+                                </div>
+                                <div className="md:col-span-2 flex items-center gap-1.5 justify-end">
+                                  <input
+                                    type="number"
+                                    step="0.25"
+                                    min="0.1"
+                                    max="5"
+                                    value={sq.points ?? 0.25}
+                                    onChange={(e) =>
+                                      updateCurrentPaper((p) => ({
+                                        ...p,
+                                        part3ShortAnswer: (p.part3ShortAnswer || []).map((it, idx) =>
+                                          idx === sIdx ? { ...it, points: parseFloat(e.target.value) || 0.25 } : it
+                                        ),
+                                      }))
+                                    }
+                                    className="w-16 min-h-[40px] px-2 py-1 rounded-lg bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-xs font-mono text-center"
+                                    title="Điểm câu này"
+                                  />
+                                  <button
+                                    type="button"
+                                    disabled={Boolean(activeExam.isLocked)}
+                                    onClick={() =>
+                                      updateCurrentPaper((p) => ({
+                                        ...p,
+                                        part3ShortAnswer: (p.part3ShortAnswer || []).filter((_, idx) => idx !== sIdx),
+                                      }))
+                                    }
+                                    className="min-w-[40px] min-h-[40px] rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 flex items-center justify-center cursor-pointer disabled:opacity-50"
+                                    title="Xóa câu điền khuyết này"
+                                  >
+                                    <Trash2 className="w-4 h-4" />
+                                  </button>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+
+                      {/* PHẦN TỰ LUẬN (hiển thị cho HS khi trả bài & in bộ đề xáo) */}
                       <div className="xl:col-span-2 pt-2 border-t border-slate-200 dark:border-slate-800 space-y-2">
                         <div className="flex items-center justify-between gap-2 flex-wrap">
                           <h3 className="text-xs font-black uppercase tracking-wider text-indigo-700 dark:text-indigo-300">
-                            Phần III — Tự luận ({activeExam.scoring.essayMaxPoints} điểm)
+                            {(currentPaper.part3ShortAnswer || []).length > 0 ? "Phần IV" : "Phần III"} — Tự luận ({activeExam.scoring.essayMaxPoints} điểm)
                           </h3>
                           {currentPaper.sourceExamCode && (
                             <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-violet-100 dark:bg-violet-900/40 text-violet-800 dark:text-violet-200">
@@ -3406,6 +3541,19 @@ export default function OmrGradingPage() {
           </div>
         </div>
       )}
+
+      {/* Modal Upload Đề (Tải tệp Excel/CSV/Word + Tải mẫu hướng dẫn + Sinh Prompt AI đa năng) */}
+      <OmrUploadHubModal
+        open={showUploadHubModal}
+        parsing={parsingExam}
+        defaultSubject={activeExam?.subject || "Tin học"}
+        defaultExamCode={currentPaper?.examCode || "0801"}
+        onClose={() => setShowUploadHubModal(false)}
+        onPickFile={() => examFileInputRef.current?.click()}
+        onImportParsedResult={(parsed) => {
+          applyParsedExamToActive(parsed);
+        }}
+      />
 
       {/* Modal xác nhận Chốt & Khóa đợt chấm OMR (Read-only + SHA-256) */}
       <OmrLockConfirmModal

@@ -19,6 +19,8 @@ export interface ParsedExamResult {
     part2QuestionsFound: number;
     part2SubItemsFound: number;
     part2AnswersFound: number;
+    part3ShortAnswerFound?: number;
+    part3ShortAnswerAnswersFound?: number;
   };
 }
 
@@ -313,8 +315,54 @@ export function parseOmrExamFromText(rawText: string, fallbackExamCode?: string)
     }
   }
 
-  // 2B. Parse Phần III (Tự luận - giữ nguyên nội dung hiển thị cho HS & in bộ đề xáo)
-  if (p3Start >= 0) {
+  // 2B. Parse Phần III (hỗ trợ cả Điền khuyết / Trả lời ngắn cho môn học khác VÀ Tự luận)
+  let part3ShortAnswerFound = 0;
+  let part3ShortAnswerAnswersFound = 0;
+  const saHeaderMatch = examBody.match(/(?:^|\n)\s*(?:III\.|PHẦN\s*(?:III|3))\s*[.:\-–]?\s*(?:TRẮC\s*NGHIỆM\s*)?(?:TRẢ\s*LỜI\s*NGẮN|ĐIỀN\s*KHUYẾT)[^\n]*/i);
+  const essayHeaderMatch = examBody.match(/(?:^|\n)\s*(?:IV\.|III\.|PHẦN\s*(?:IV|III|4|3))\s*[.:\-–]?\s*TỰ\s*LUẬN[^\n]*/i);
+
+  if (saHeaderMatch && saHeaderMatch.index !== undefined) {
+    const saStart = saHeaderMatch.index + saHeaderMatch[0].length;
+    const saEnd =
+      essayHeaderMatch && essayHeaderMatch.index !== undefined && essayHeaderMatch.index > saStart
+        ? essayHeaderMatch.index
+        : examBody.length;
+    const saBody = examBody
+      .slice(saStart, saEnd)
+      .replace(/-{3,}\s*Hết\s*-{3,}[\s\S]*$/i, '')
+      .trim();
+
+    const saItems: Array<{ number: number; prompt: string; correctAnswer: string; points?: number }> = [];
+    const saQRegex = /(?:^|\n)\s*Câu\s*(\d+)\s*[.:]\s*([\s\S]*?)(?=(?:\n\s*Câu\s*\d+\s*[.:])|$)/gi;
+    let sam: RegExpExecArray | null;
+    while ((sam = saQRegex.exec(saBody)) !== null) {
+      const qNum = parseInt(sam[1], 10);
+      const rawBlock = cleanLine(sam[2]);
+      const ansMatch = rawBlock.match(/(?:Đáp án|Trả lời|Key)\s*[:\-]\s*(.+)$/i);
+      const prompt = ansMatch ? rawBlock.slice(0, ansMatch.index).trim() : rawBlock;
+      const correctAnswer = ansMatch ? ansMatch[1].trim() : '';
+      if (prompt) {
+        saItems.push({ number: qNum || 17 + saItems.length, prompt, correctAnswer, points: 0.25 });
+        part3ShortAnswerFound++;
+        if (correctAnswer) part3ShortAnswerAnswersFound++;
+      }
+    }
+    if (saItems.length > 0) {
+      paper.part3ShortAnswer = saItems;
+    }
+  }
+
+  if (essayHeaderMatch && essayHeaderMatch.index !== undefined) {
+    const rawEssay = examBody
+      .slice(essayHeaderMatch.index)
+      .replace(/^\s*(?:IV\.|III\.|PHẦN\s*(?:IV|III|4|3))[^\n]*\n?/i, '')
+      .replace(/-{3,}\s*Hết\s*-{3,}[\s\S]*$/i, '')
+      .replace(/\r\n/g, '\n')
+      .trim();
+    if (rawEssay) {
+      paper.essayPrompt = rawEssay;
+    }
+  } else if (p3Start >= 0 && !saHeaderMatch) {
     const rawPart3 = examBody
       .slice(p3Start)
       .replace(/^\s*(?:III\.|PHẦN\s*III\b)[^\n]*\n?/i, '')
@@ -365,6 +413,8 @@ export function parseOmrExamFromText(rawText: string, fallbackExamCode?: string)
       part2QuestionsFound,
       part2SubItemsFound,
       part2AnswersFound,
+      part3ShortAnswerFound,
+      part3ShortAnswerAnswersFound,
     },
   };
 }
