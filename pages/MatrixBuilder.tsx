@@ -5,8 +5,6 @@ import {
 import FileExplorer from '../components/FileExplorer';
 import MatrixView from '../components/MatrixView';
 import { ReviewGuideModal } from '../components/ReviewGuideModal';
-import CurriculumJsonImportModal from '../components/CurriculumJsonImportModal';
-import { buildMatrixDataFromCurriculumBook, type CurriculumBookJson } from '../services/curriculumJsonService';
 import { detectExamPeriodFromContext, detectGradeFromMatrixOrFolder, ExamPeriodType } from '../services/reviewGuideService';
 import { FileSystemItem, DraggedItemInfo, ToastState, AvailableCounts, ImportedMatrixData, MatrixData, ExerciseQuestion, NewMatrixFormatRowConfig } from '../types';
 import { PREDEFINED_FOLDERS as predefinedFoldersByGrade, REQUIREMENTS_DATA as requirementsData, getDefaultCompetencyForTopic, createEmptyNewFormatRow } from '../data/matrixConstants';
@@ -136,45 +134,6 @@ const MatrixBuilder: React.FC = () => {
 
     // Review Guide (Hướng dẫn ôn tập) State
     const [isReviewGuideOpen, setIsReviewGuideOpen] = useState(false);
-    const [showJsonCurriculumModal, setShowJsonCurriculumModal] = useState(false);
-
-    const handleCreateMatrixFromCurriculumJson = (params: {
-        book: CurriculumBookJson;
-        selectedLessonIds: string[];
-        folderName: string;
-        useShortAnswer: boolean;
-    }) => {
-        const { book, selectedLessonIds, folderName, useShortAnswer } = params;
-        const matrixData = buildMatrixDataFromCurriculumBook(book, {
-            selectedLessonIds,
-            useShortAnswer,
-        });
-        const baseName = folderName.trim() || `Ma trận ${book.bookMeta.subject} ${book.bookMeta.grade}`;
-        const existingNames = new Set((fileSystem.children || []).map(c => c.name));
-        let uniqueName = baseName;
-        let suffix = 2;
-        while (existingNames.has(uniqueName)) {
-            uniqueName = `${baseName} (${suffix++})`;
-        }
-
-        const newFolder: FileSystemItem = {
-            name: uniqueName,
-            type: 'folder',
-            children: [],
-            matrixData,
-        };
-
-        const updatedFs: FileSystemItem = {
-            ...fileSystem,
-            children: [newFolder, ...(fileSystem.children || [])],
-        };
-
-        setFileSystem(updatedFs);
-        saveMatrixFileSystemSafe(updatedFs);
-        scheduleAutoCloudSync();
-        setCurrentPath([uniqueName]);
-        showToast(`Đã nạp YCCĐ chuẩn & tạo Ma trận "${uniqueName}" (${matrixData.matrix.rows.length} bài)!`);
-    };
     const [reviewGuideGrade, setReviewGuideGrade] = useState<'6' | '7' | '8' | '9'>('9');
     const [reviewGuidePeriod, setReviewGuidePeriod] = useState<ExamPeriodType>('giua-khi-1');
     const [reviewGuideMatrixName, setReviewGuideMatrixName] = useState<string>('');
@@ -2453,16 +2412,7 @@ const MatrixBuilder: React.FC = () => {
                     <FileText className="text-indigo-600" />
                     Trình quản lý ma trận đề
                 </h1>
-                <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-                    <button
-                        type="button"
-                        onClick={() => setShowJsonCurriculumModal(true)}
-                        className="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2 px-4 rounded-lg shadow-sm flex items-center gap-2 transition-all text-sm cursor-pointer"
-                        title="Upload file JSON Yêu cầu cần đạt (chuẩn 3 mức NB/TH/VD) hoặc copy Prompt AI đa môn để tự động dựng Ma trận"
-                    >
-                        <FileJson size={18} />
-                        Nạp JSON YCCĐ
-                    </button>
+                <div className="flex items-center gap-2 sm:gap-3">
                     {clipboard && (
                         <button onClick={handlePaste} className="bg-green-500 hover:bg-green-600 text-white font-semibold py-2 px-4 rounded-lg shadow-sm flex items-center gap-2 transition-all">
                             <Clipboard size={20} /> Dán
@@ -2807,13 +2757,6 @@ const MatrixBuilder: React.FC = () => {
             <div className={`fixed bottom-5 right-5 px-5 py-2 rounded-lg shadow-lg text-white transition-all duration-300 z-50 ${toast.visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'} ${toast.type === 'error' ? 'bg-red-500' : 'bg-green-500'}`}>
                 {toast.message}
             </div>
-
-            {/* CURRICULUM JSON IMPORT & MULTI-SUBJECT AI PROMPT MODAL */}
-            <CurriculumJsonImportModal
-                open={showJsonCurriculumModal}
-                onClose={() => setShowJsonCurriculumModal(false)}
-                onCreateMatrixFromBook={handleCreateMatrixFromCurriculumJson}
-            />
 
             {/* REVIEW GUIDE MODAL (HƯỚNG DẪN ÔN TẬP 6-7-8-9) */}
             <ReviewGuideModal

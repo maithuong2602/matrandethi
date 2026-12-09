@@ -25,8 +25,11 @@ import {
   CheckCircle2,
   CheckSquare,
   Pencil,
-  Copy
+  Copy,
+  FileJson
 } from 'lucide-react';
+import CurriculumJsonImportModal from '../components/CurriculumJsonImportModal';
+import type { CurriculumBookJson } from '../services/curriculumJsonService';
 import { ExerciseQuestion, BankScope, UserProfile } from '../types';
 import { CURRICULUM } from '../data/curriculum';
 import { parseQuestionsWithAI, parseStructuredTextQuestions, generateBulkQuestions, generateEssayRubric } from '../services/geminiService';
@@ -255,6 +258,7 @@ const QuestionManager: React.FC = () => {
 
   // Custom criteria store synced with Matrix & Specification tables
   const [customCriteriaStore, setCustomCriteriaStore] = useState(() => loadCustomCriteriaStore());
+  const [showJsonYccdModal, setShowJsonYccdModal] = useState(false);
   const [isAddingCustomCriterion, setIsAddingCustomCriterion] = useState(false);
   const [newCriterionLevel, setNewCriterionLevel] = useState('NB');
   const [newCriterionText, setNewCriterionText] = useState('');
@@ -298,8 +302,17 @@ const QuestionManager: React.FC = () => {
     };
   }, []);
 
-  // Derived state for available lessons and merged criteria (curriculum + matrix custom levels)
-  const availableLessons = grade ? CURRICULUM.lessonData[grade] : [];
+  // Derived state for available lessons (gồm bài mặc định SGK + các bài vừa nạp từ file JSON YCCĐ)
+  const availableLessons = useMemo(() => {
+    if (!grade) return [];
+    const base = CURRICULUM.lessonData[grade] || [];
+    const customLessons = Object.keys(customCriteriaStore[grade] || {}).filter(k => !k.startsWith('__'));
+    const merged = [...base];
+    customLessons.forEach(l => {
+      if (!merged.includes(l)) merged.push(l);
+    });
+    return merged;
+  }, [grade, customCriteriaStore]);
   const currentCriteriaData = useMemo(() => {
     if (!grade || !lesson) return null;
     return getMergedCriteria(grade, lesson, customCriteriaStore);
@@ -1712,19 +1725,29 @@ ${formatExample}`;
           <p className="text-xs text-slate-500 mt-0.5">Soạn thảo, phân loại mức độ nhận thức và rà soát yêu cầu cần đạt theo Khối lớp.</p>
         </div>
 
-        <div className="inline-flex bg-slate-100 p-1 rounded-xl self-start sm:self-auto">
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
           <button
-            onClick={() => setViewMode('edit')}
-            className={`px-3.5 py-2 sm:py-1.5 min-h-[44px] sm:min-h-0 rounded-lg text-xs font-semibold transition-all cursor-pointer ${viewMode === 'edit' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
+            type="button"
+            onClick={() => setShowJsonYccdModal(true)}
+            className="px-3.5 py-2 sm:py-1.5 min-h-[44px] sm:min-h-[38px] bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer"
+            title="Upload file JSON Yêu cầu cần đạt (chuẩn 3 mức NB/TH/VD) hoặc copy Prompt AI đa môn"
           >
-            Chế độ soạn thảo
+            <FileJson size={15} /> Nạp JSON YCCĐ
           </button>
-          <button
-            onClick={() => setViewMode('review')}
-            className={`px-3.5 py-2 sm:py-1.5 min-h-[44px] sm:min-h-0 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer ${viewMode === 'review' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
-          >
-            <CheckCircle2 size={14} /> Rà soát YCCĐ
-          </button>
+          <div className="inline-flex bg-slate-100 p-1 rounded-xl">
+            <button
+              onClick={() => setViewMode('edit')}
+              className={`px-3.5 py-2 sm:py-1.5 min-h-[44px] sm:min-h-0 rounded-lg text-xs font-semibold transition-all cursor-pointer ${viewMode === 'edit' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
+            >
+              Chế độ soạn thảo
+            </button>
+            <button
+              onClick={() => setViewMode('review')}
+              className={`px-3.5 py-2 sm:py-1.5 min-h-[44px] sm:min-h-0 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer ${viewMode === 'review' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
+            >
+              <CheckCircle2 size={14} /> Rà soát YCCĐ
+            </button>
+          </div>
         </div>
       </div>
 
@@ -3370,6 +3393,23 @@ Học sinh có thể trình bày theo cách khác, hợp lí, chính xác thì c
             </div>
         </div>
       )}
+
+      {/* Modal Nạp JSON Yêu cầu cần đạt chuẩn 3 mức độ CV 7991 */}
+      <CurriculumJsonImportModal
+        open={showJsonYccdModal}
+        onClose={() => setShowJsonYccdModal(false)}
+        onImportBook={({ book, selectedLessonIds }: { book: CurriculumBookJson; selectedLessonIds: string[] }) => {
+          setCustomCriteriaStore(loadCustomCriteriaStore());
+          window.dispatchEvent(new Event('criteria_updated'));
+          const importedGrade = String(book.bookMeta.grade || '').trim();
+          const firstLesson = book.topics.flatMap(t => t.lessons)[0]?.lessonTitle;
+          if (importedGrade) setGrade(importedGrade);
+          if (firstLesson) setLesson(firstLesson);
+          setAlertMessage(
+            `Đã nạp chuẩn YCCĐ (${selectedLessonIds.length} bài — ${book.bookMeta.subject} Lớp ${importedGrade}) theo 3 mức NB/TH/VD! Ma trận và Đề thi sẽ tự động đồng bộ theo chuẩn này.`
+          );
+        }}
+      />
 
       {/* Alert Toast */}
       {alertMessage && (

@@ -28,11 +28,9 @@ import {
 interface CurriculumJsonImportModalProps {
   open: boolean;
   onClose: () => void;
-  onCreateMatrixFromBook: (params: {
+  onImportBook: (params: {
     book: CurriculumBookJson;
     selectedLessonIds: string[];
-    folderName: string;
-    useShortAnswer: boolean;
   }) => void;
 }
 
@@ -50,7 +48,7 @@ const SUBJECT_PRESETS = [
 export const CurriculumJsonImportModal: React.FC<CurriculumJsonImportModalProps> = ({
   open,
   onClose,
-  onCreateMatrixFromBook,
+  onImportBook,
 }) => {
   const [subTab, setSubTab] = useState<'IMPORT' | 'PROMPT' | 'LIBRARY'>('IMPORT');
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -60,8 +58,6 @@ export const CurriculumJsonImportModal: React.FC<CurriculumJsonImportModalProps>
   const [parseSummary, setParseSummary] = useState<CurriculumParseSummary | null>(null);
   const [parseError, setParseError] = useState<string>('');
   const [selectedLessonIds, setSelectedLessonIds] = useState<string[]>([]);
-  const [folderName, setFolderName] = useState<string>('');
-  const [useShortAnswer, setUseShortAnswer] = useState<boolean>(false);
 
   // Prompt state
   const [promptSubject, setPromptSubject] = useState<string>('Toán');
@@ -95,10 +91,6 @@ export const CurriculumJsonImportModal: React.FC<CurriculumJsonImportModalProps>
     setParseError('');
     const allIds = summary.book.topics.flatMap((t) => t.lessons.map((l) => l.lessonId));
     setSelectedLessonIds(allIds);
-    const subj = summary.book.bookMeta.subject || 'Môn học';
-    const gr = summary.book.bookMeta.grade || '8';
-    setFolderName(`Ma trận ${subj} ${gr} (Chuẩn YCCĐ JSON)`);
-    setUseShortAnswer(!/tin\s*h[oọ]c/i.test(subj));
   };
 
   const handleAnalyzeRawText = (text: string) => {
@@ -135,19 +127,27 @@ export const CurriculumJsonImportModal: React.FC<CurriculumJsonImportModalProps>
     );
   };
 
-  const handleConfirmCreateMatrix = () => {
+  const handleConfirmSaveYccd = () => {
     if (!parseSummary) return;
     if (selectedLessonIds.length === 0) {
-      setParseError('Vui lòng chọn ít nhất 1 bài học để đưa vào Ma trận.');
+      setParseError('Vui lòng chọn ít nhất 1 bài học để nạp YCCĐ chuẩn.');
       return;
     }
-    const saved = saveImportedCurriculumBook(parseSummary.book);
+    const selectedSet = new Set(selectedLessonIds);
+    const filteredBook: CurriculumBookJson = {
+      ...parseSummary.book,
+      topics: parseSummary.book.topics
+        .map((t) => ({
+          ...t,
+          lessons: t.lessons.filter((l) => selectedSet.has(l.lessonId)),
+        }))
+        .filter((t) => t.lessons.length > 0),
+    };
+    const saved = saveImportedCurriculumBook(filteredBook);
     setSavedBooks(listImportedCurriculumBooks());
-    onCreateMatrixFromBook({
+    onImportBook({
       book: saved,
       selectedLessonIds,
-      folderName: folderName.trim() || `Ma trận ${saved.bookMeta.subject} ${saved.bookMeta.grade}`,
-      useShortAnswer,
     });
     onClose();
   };
@@ -183,10 +183,10 @@ export const CurriculumJsonImportModal: React.FC<CurriculumJsonImportModalProps>
           <div>
             <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
               <FileJson className="w-5 h-5 text-indigo-600" />
-              <span>Nạp JSON Yêu cầu cần đạt (SGK) &amp; Tạo Ma trận CV 7991</span>
+              <span>Nạp JSON Yêu cầu cần đạt (SGK) chuẩn 3 mức độ</span>
             </h3>
             <p className="text-xs text-slate-500 mt-0.5">
-              Chuẩn 3 mức độ <strong>Biết (NB) – Hiểu (TH) – Vận dụng (VD)</strong> (đã bỏ VDC) • Dùng cho mọi môn học.
+              Làm chuẩn YCCĐ <strong>Biết (NB) – Hiểu (TH) – Vận dụng (VD)</strong> cho Ngân hàng Câu hỏi &amp; đồng bộ tự động sang Ma trận.
             </p>
           </div>
           <button
@@ -386,39 +386,13 @@ export const CurriculumJsonImportModal: React.FC<CurriculumJsonImportModalProps>
                     ))}
                   </div>
 
-                  {/* Matrix Creation Options */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-200 items-center">
-                    <div>
-                      <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                        Tên bộ Ma trận mới sẽ tạo
-                      </label>
-                      <input
-                        type="text"
-                        value={folderName}
-                        onChange={(e) => setFolderName(e.target.value)}
-                        className="w-full min-h-[40px] px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-semibold"
-                      />
-                    </div>
-                    <div className="pt-4">
-                      <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={useShortAnswer}
-                          onChange={(e) => setUseShortAnswer(e.target.checked)}
-                          className="w-4 h-4 rounded accent-indigo-600"
-                        />
-                        <span>Bật cột Trả lời ngắn / Điền khuyết (cho môn Toán, KHTN, Anh...)</span>
-                      </label>
-                    </div>
-                  </div>
-
-                  <div className="flex justify-end pt-1">
+                  <div className="flex justify-end pt-2 border-t border-slate-200">
                     <button
                       type="button"
-                      onClick={handleConfirmCreateMatrix}
+                      onClick={handleConfirmSaveYccd}
                       className="min-h-[44px] px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-2 shadow-sm cursor-pointer"
                     >
-                      <span>Lưu YCCĐ chuẩn &amp; Tạo Ma trận ({selectedLessonIds.length} bài)</span>
+                      <span>Lưu YCCĐ chuẩn vào Hệ thống ({selectedLessonIds.length} bài)</span>
                       <ArrowRight className="w-4 h-4" />
                     </button>
                   </div>
@@ -530,7 +504,7 @@ export const CurriculumJsonImportModal: React.FC<CurriculumJsonImportModalProps>
                           onClick={() => handleOpenSavedBook(book)}
                           className="min-h-[40px] px-3.5 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold cursor-pointer"
                         >
-                          Tạo Ma trận từ bộ này
+                          Xem &amp; Nạp lại YCCĐ
                         </button>
                         <button
                           type="button"
