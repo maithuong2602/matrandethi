@@ -247,12 +247,20 @@ const QuestionManager: React.FC = () => {
   const [isGenerating, setIsGenerating] = useState(false);
   const [loadingRubricId, setLoadingRubricId] = useState<string | null>(null);
 
-  // Generation Modal State
+  // Generation Modal State (Sinh Prompt chuẩn theo từng YCCĐ + MathType + Dán nhận diện 1 chạm)
   const [genLevel, setGenLevel] = useState('NB');
   const [genCriteriaCode, setGenCriteriaCode] = useState('');
   const [genQuantity, setGenQuantity] = useState(8);
   const [genType, setGenType] = useState('multiple-choice');
   const [genPdf, setGenPdf] = useState<{ name: string; size: string; base64: string } | null>(null);
+  const [genCriteriaCounts, setGenCriteriaCounts] = useState<Record<string, number>>({});
+  const [useMathTypeLatex, setUseMathTypeLatex] = useState<boolean>(false);
+  const [genPasteOutput, setGenPasteOutput] = useState<string>('');
+
+  const genParsedQuestions = useMemo(() => {
+    if (!genPasteOutput.trim()) return [];
+    return parseStructuredTextQuestions(genPasteOutput);
+  }, [genPasteOutput]);
   const [showPromptPreview, setShowPromptPreview] = useState(false);
   const [copiedPromptSuccess, setCopiedPromptSuccess] = useState(false);
 
@@ -882,6 +890,9 @@ const QuestionManager: React.FC = () => {
               }
           }
       }
+      // Khởi tạo bảng phân bổ số câu mặc định (2 câu / YCCĐ) & xóa nội dung dán cũ
+      setGenPasteOutput('');
+      setGenCriteriaCounts({});
       setIsGenModalOpen(true);
   };
 
@@ -1175,13 +1186,67 @@ const QuestionManager: React.FC = () => {
     }
   };
 
+  // Danh sách các dòng YCCĐ khả dụng theo mức độ đang chọn trong Modal Sinh Prompt (chuẩn 3 mức CV 7991: NB, TH, VD)
+  const genActiveCriteriaRows = useMemo(() => {
+      const levels = genLevel === 'ALL' ? (['NB', 'TH', 'VD'] as const) : ([genLevel] as const);
+      const rows: Array<{ key: string; level: string; code: string; fullText: string }> = [];
+      levels.forEach((lvl) => {
+          const opts = getCriteriaOptionsForLevel(lvl);
+          opts.forEach((fullText, idx) => {
+              const firstTok = fullText.trim().split(/\s+/)[0] || '';
+              const code = /^\d+(?:\.\d+)*$/.test(firstTok) ? firstTok : `${lvl === 'NB' ? 1 : lvl === 'TH' ? 2 : 3}.${idx + 1}`;
+              rows.push({
+                  key: `${lvl}__${code}__${idx}`,
+                  level: lvl,
+                  code,
+                  fullText,
+              });
+          });
+      });
+      return rows;
+  }, [genLevel, currentCriteriaData]);
+
+  // Tự động điền số lượng mặc định (2 câu/YCCĐ) khi mở modal hoặc đổi mức độ
+  useEffect(() => {
+      if (!isGenModalOpen) return;
+      if (genActiveCriteriaRows.length === 0) return;
+      setGenCriteriaCounts((prev) => {
+          const hasAnyCurrent = genActiveCriteriaRows.some((r) => prev[r.key] !== undefined);
+          if (hasAnyCurrent) return prev;
+          const next: Record<string, number> = {};
+          genActiveCriteriaRows.forEach((r) => {
+              next[r.key] = 2;
+          });
+          return next;
+      });
+  }, [isGenModalOpen, genActiveCriteriaRows]);
+
+  const totalGenPromptQuestions = useMemo(() => {
+      if (genActiveCriteriaRows.length === 0) return genQuantity;
+      const sum = genActiveCriteriaRows.reduce((acc, r) => acc + (genCriteriaCounts[r.key] ?? 0), 0);
+      return sum;
+  }, [genActiveCriteriaRows, genCriteriaCounts, genQuantity]);
+
+  const handleDirectImportFromGenModal = () => {
+      if (!grade || !lesson) {
+          setAlertMessage("Vui lòng chọn Khối và Bài học trước khi nhập câu hỏi.");
+          return;
+      }
+      if (genParsedQuestions.length === 0) {
+          setAlertMessage("Chưa nhận diện được câu hỏi nào từ văn bản đã dán. Hãy kiểm tra đúng định dạng Câu 1: [NB - 1.1] ...");
+          return;
+      }
+      commitRawQuestionsToBank(genParsedQuestions);
+      setGenPasteOutput('');
+      setIsGenModalOpen(false);
+  };
+
   const buildExternalAIPrompt = () => {
       const levelNames: Record<string, string> = {
           NB: 'Nhận biết [NB]',
           TH: 'Thông hiểu [TH]',
           VD: 'Vận dụng [VD]',
-          VDC: 'Vận dụng cao [VDC]',
-          ALL: 'Phân bổ đều các mức độ Nhận biết [NB], Thông hiểu [TH], Vận dụng [VD]'
+          ALL: 'Phân bổ theo từng Yêu cầu cần đạt ở cả 3 mức độ Nhận biết [NB], Thông hiểu [TH], Vận dụng [VD]'
       };
       const typeNames: Record<string, string> = {
           'multiple-choice': 'Trắc nghiệm nhiều lựa chọn (4 phương án A, B, C, D - chỉ 1 phương án đúng)',
@@ -1189,46 +1254,33 @@ const QuestionManager: React.FC = () => {
           'true-false': 'Trắc nghiệm Đúng / Sai theo Tình huống (Mỗi câu gồm 1 Tình huống cụ thể và 4 phát biểu a, b, c, d)',
           'short-answer': 'Trắc nghiệm Trả lời ngắn',
           'fill-blank': 'Trắc nghiệm Điền khuyết / Trả lời ngắn',
-          'essay': 'Tự luận (Đủ 4 ý a, b, c, d kèm Hướng dẫn chấm dạng bảng chi tiết)'
+          'essay': 'Tự luận (Kèm Hướng dẫn chấm chi tiết theo từng ý)'
       };
 
-      const activeLessonLevels = (['NB', 'TH', 'VD', 'VDC'] as const).filter(l => getCriteriaOptionsForLevel(l).length > 0);
-      const targetLevels = genLevel === 'ALL'
-          ? (activeLessonLevels.length > 0 ? activeLessonLevels : ['NB', 'TH', 'VD'])
-          : [genLevel];
-      const firstActiveLevel = targetLevels[0] || 'NB';
+      const selectedAllocation = genActiveCriteriaRows
+          .map((r) => ({ ...r, count: Math.max(0, genCriteriaCounts[r.key] ?? 0) }))
+          .filter((r) => r.count > 0);
+
+      const effectiveTotal = selectedAllocation.length > 0
+          ? selectedAllocation.reduce((s, r) => s + r.count, 0)
+          : genQuantity;
 
       let criteriaBlock = '';
-      if (genCriteriaCode) {
-          const list = getCriteriaOptionsForLevel(genLevel === 'ALL' ? firstActiveLevel : genLevel);
-          const found = list.find(c => c.startsWith(genCriteriaCode)) || genCriteriaCode;
-          criteriaBlock = `- Tiêu chí (Yêu cầu cần đạt) trọng tâm cần bám sát: [${genLevel === 'ALL' ? firstActiveLevel : genLevel} - ${genCriteriaCode}] ${found}`;
+      if (selectedAllocation.length > 0) {
+          const allocLines = selectedAllocation.map(
+              (r) => `  + [${r.level} - ${r.code}] (Tạo ĐÚNG ${r.count} câu): ${r.fullText}`
+          );
+          criteriaBlock = `- PHÂN BỔ BẮT BUỘC THEO TỪNG YÊU CẦU CẦN ĐẠT (Tổng cộng đúng ${effectiveTotal} câu, gắn chính xác mã trong ngoặc vuông vào đầu mỗi câu):\n${allocLines.join('\n')}`;
       } else {
-          const lines: string[] = [];
-          targetLevels.forEach((lvl, idx) => {
-              const opts = getCriteriaOptionsForLevel(lvl);
-              const basePerLvl = Math.floor(genQuantity / targetLevels.length);
-              const extra = idx < (genQuantity % targetLevels.length) ? 1 : 0;
-              const quotaForLvl = genLevel === 'ALL' ? ` (Phân bổ đều: ${basePerLvl + extra} câu)` : '';
-              opts.forEach(c => {
-                  const code = c.split(' ')[0];
-                  lines.push(`  + [${lvl} - ${code}] ${c}${quotaForLvl}`);
-              });
-          });
-          if (lines.length > 0) {
-              const evenNote = genLevel === 'ALL' && targetLevels.length > 1
-                  ? `\n- YÊU CẦU CÂN BẰNG MỨC ĐỘ: Phân bổ ĐỀU ${genQuantity} câu hỏi qua tất cả các mức độ hiện có (${targetLevels.join(', ')}), tuyệt đối KHÔNG dồn quá nhiều câu vào 1 mức độ duy nhất.`
-                  : '';
-              criteriaBlock = `- Danh sách Yêu cầu cần đạt (Tiêu chí) của bài học (hãy gắn đúng mã này vào đầu mỗi câu hỏi):\n${lines.join('\n')}${evenNote}`;
-          }
+          criteriaBlock = `- Yêu cầu cần đạt: Bám sát bài học "${lesson}" ở mức độ ${levelNames[genLevel] || genLevel} (tạo đúng ${effectiveTotal} câu).`;
       }
 
-      let formatExample = '';
-      const defaultFirstCode = getCriteriaOptionsForLevel(firstActiveLevel)[0]?.split(' ')[0] || '1.1';
-      const tagSample = genCriteriaCode
-          ? `[${genLevel === 'ALL' ? firstActiveLevel : genLevel} - ${genCriteriaCode}]`
-          : `[${genLevel === 'ALL' ? firstActiveLevel : genLevel} - ${defaultFirstCode}]`;
+      const firstRow = selectedAllocation[0] || genActiveCriteriaRows[0];
+      const tagSample = firstRow
+          ? `[${firstRow.level} - ${firstRow.code}]`
+          : `[${genLevel === 'ALL' ? 'NB' : genLevel} - 1.1]`;
 
+      let formatExample = '';
       if (genType === 'true-false') {
           formatExample = `Tình huống 1: ${tagSample} [Mô tả tình huống cụ thể khai thác trực tiếp từ tài liệu nguồn đính kèm, đủ thông tin để học sinh phân tích.]
 Câu 1. Xác định tính đúng hoặc sai của các phát biểu sau:
@@ -1254,32 +1306,35 @@ Học sinh có thể trình bày theo cách khác, hợp lí, chính xác thì c
           formatExample = `Câu 1: ${tagSample} [Nội dung câu hỏi trắc nghiệm bám sát nguồn tài liệu?]\nA. [Phương án nhiễu 1.]\n*B. [Phương án đúng (có dấu * ngay trước chữ cái đầu dòng).]\nC. [Phương án nhiễu 2.]\nD. [Phương án nhiễu 3.]`;
       }
 
-      return `Hãy đóng vai chuyên gia biên soạn đề kiểm tra môn Tin học theo Công văn 7991/BGDĐT (Chương trình GDPT 2018).
-Dựa sát 100% vào nội dung nguồn tài liệu/file đính kèm${genPdf ? ` ("${genPdf.name}")` : ''} của bài học "${lesson || 'Tin học'}" (Khối ${grade || 'THCS'}), hãy tạo đúng ${genQuantity} câu hỏi với thông số sau:
-- Số lượng: ${genQuantity} câu hỏi
+      const mathTypeBlock = useMathTypeLatex
+          ? `\nQUY TẮC CÔNG THỨC TOÁN HỌC CHUẨN MATHTYPE / LATEX (BẮT BUỘC):
+- Mọi công thức toán học, biểu thức đại số, phân số, căn thức, lũy thừa, bất đẳng thức, hệ phương trình, ký hiệu hình học (góc, tam giác, độ, song song, vuông góc...) BẮT BUỘC viết bằng cú pháp LaTeX chuẩn MathType đặt trong cặp dấu đô la \`$...$\` (công thức cùng dòng) hoặc \`$$...$$\` (công thức dòng riêng).
+- Ví dụ đúng: \`$\\frac{2x - 1}{3} = 5$\`, \`$\\sqrt{x^2 + 1}$\`, \`$x^2 - 4x + 4 = (x-2)^2$\`, \`$\\widehat{ABC} = 60^\\circ$\`, \`$\\triangle ABC \\sim \\triangle DEF$\`.
+- TUYỆT ĐỐI KHÔNG dùng ký tự Unicode chắp vá cho phân số/căn thức, KHÔNG dùng khung \`\\(...\\)\` hay \`\\[...\\]\` để khi đưa sang Microsoft Word có MathType chỉ cần bấm tổ hợp phím Toggle TeX (\`Alt + \\\`) là chuyển đổi đồng loạt sang đối tượng MathType chuẩn in ấn.\n`
+          : '';
+
+      return `Hãy đóng vai chuyên gia biên soạn đề kiểm tra chuẩn Công văn 7991/BGDĐT (Chương trình GDPT 2018 — 3 mức độ: Nhận biết, Thông hiểu, Vận dụng).
+Dựa sát 100% vào tài liệu nguồn tôi gửi kèm của bài học "${lesson || 'Bài học'}" (Khối ${grade || 'THCS'}), hãy tạo ĐÚNG ${effectiveTotal} câu hỏi với thông số sau:
+- Tổng số lượng: ${effectiveTotal} câu hỏi
 - Mức độ nhận thức: ${levelNames[genLevel] || genLevel}
 - Dạng câu hỏi: ${typeNames[genType] || genType}
 ${criteriaBlock}
+${mathTypeBlock}
+YÊU CẦU CỐT LÕI VỀ NỘI DUNG & SƯ PHẠM:
+- NGẮN GỌN, TRỰC DIỆN, SÚC TÍCH: Câu hỏi và phương án cô đọng, không viết dài dòng lê thê.
+- ĐỘC LẬP HOÀN TOÀN (SELF-CONTAINED): Tuyệt đối KHÔNG tham chiếu "Theo SGK...", "Ở Hình X.Y...", "Trong bảng trên...". Nếu cần dữ kiện, biểu thức hoặc đoạn mã, hãy đưa trực tiếp vào đề bài.
+- Bám sát 100% tài liệu nguồn đính kèm và phân bổ ĐÚNG số lượng câu cho từng mã Yêu cầu cần đạt đã chỉ định ở trên.
 
-YÊU CẦU CỐT LÕI VỀ VĂN PHONG & NỘI DUNG (ĐẶC BIỆT CHÚ Ý):
-- CÂU HỎI NGẮN GỌN, TRỰC DIỆN, SÚC TÍCH: Câu hỏi và các phương án phải cô đọng, đi thẳng vào vấn đề. Tuyệt đối KHÔNG viết dài dòng lê thê nhiều chữ gây khó khăn và áp lực đọc hiểu cho học sinh THCS.
-- TUYỆT ĐỐI CẤM THAM CHIẾU VỊ TRÍ SGK / HÌNH / BẢNG:
-  + Nghiêm cấm bắt đầu câu hỏi bằng "Trong bảng...", "Ở Hình X.Y...", "Trong chương trình ở Hình 14.7...", "Khi quan sát Hình...", "Theo SGK...", "Theo bài học...".
-  + Sách giáo khoa/tài liệu chỉ là căn cứ hỗ trợ lấy đúng thuật ngữ khoa học GDPT 2018. Học sinh làm bài kiểm tra KHÔNG có sách trước mặt, đề thi phải hoàn toàn độc lập (self-contained).
-  + Nếu câu hỏi cần đoạn mã (Scratch/Python), sơ đồ hoặc dữ liệu: Hãy đưa trực tiếp đoạn mã/dữ liệu ngắn gọn (2-3 dòng) vào đề bài, tuyệt đối KHÔNG chỉ định học sinh nhìn vào hình/bảng trong SGK.
-- Toàn bộ nội dung Tình huống và các phát biểu/lựa chọn BẮT BUỘC phải trích xuất, khai thác trực tiếp từ kiến thức, dữ kiện, ví dụ thực tế có trong TÀI LIỆU NGUỒN ĐÍNH KÈM và Yêu cầu cần đạt của bài học.
-- Mỗi Tình huống phải là một bối cảnh cụ thể, riêng biệt gắn với nội dung tài liệu nguồn để học sinh phân tích. Tuyệt đối KHÔNG lấy kiến thức ngoài phạm vi bài học và KHÔNG lặp lại mô-típ giữa các tình huống.
+QUY TẮC ĐỊNH DẠNG ĐẦU RA BẮT BUỘC ĐỂ PHẦN MỀM TỰ ĐỘNG NHẬN DIỆN 100% KHI DÁN VÀO:
+1. Chỉ xuất văn bản thuần (KHÔNG kẻ bảng, KHÔNG dùng dấu in đậm ** quanh chữ "Câu 1:" hay "A.").
+2. Đầu mỗi câu hỏi (hoặc ngay sau chữ "Tình huống X:") BẮT BUỘC gắn đúng nhãn mức độ và mã YCCĐ trong ngoặc vuông, ví dụ: [NB - 1.1], [TH - 2.1], [VD - 3.1].
+3. Đánh dấu đáp án đúng:
+   - Trắc nghiệm 4 lựa chọn: Đặt dấu sao (*) ngay trước chữ cái của phương án đúng (VD: *A. hoặc *B. hoặc *C. hoặc *D.).
+   - Trắc nghiệm Đúng/Sai: Ghi "Tình huống X: [Mức độ - Mã YCCĐ] ...", dòng tiếp theo "Câu X. Xác định tính đúng hoặc sai của các phát biểu sau:", tiếp theo 4 ý a), b), c), d) có [Đúng] hoặc [Sai] ở cuối mỗi ý.
+   - Trả lời ngắn / Điền khuyết: Xuống dòng ghi "Đáp án: <câu trả lời>".
+   - Tự luận: Đầu câu có [TL][Mức độ - Mã YCCĐ], chia ý a), b), c), d) kèm "Hướng dẫn chấm:" ghi rõ điểm từng ý.
 
-QUY TẮC ĐỊNH DẠNG ĐẦU RA BẮT BUỘC ĐỂ PHẦN MỀM "NHẬP HÀNG LOẠT (AI SCAN)" TỰ ĐỘNG NHẬN DIỆN 100%:
-1. Tuyệt đối KHÔNG xuất dạng bảng (Table), KHÔNG dùng dấu in đậm/in nghiêng Markdown (** hoặc * quanh chữ). Chỉ xuất văn bản thuần.
-2. Đầu mỗi câu hỏi (hoặc ngay sau chữ "Tình huống X:") BẮT BUỘC gắn nhãn mức độ nhận thức và mã tiêu chí trong ngoặc vuông, ví dụ: [NB - 1.1], [TH - 2.1], [VD - 3.1].
-3. Cách trình bày và đánh dấu đáp án đúng:
-   - Nếu là Trắc nghiệm 4 lựa chọn: Đặt dấu sao (*) ngay trước chữ cái của phương án đúng (ví dụ: *A. hoặc *B. hoặc *C. hoặc *D.).
-   - Nếu là Trắc nghiệm Đúng/Sai: Trình bày đúng cấu trúc gồm "Tình huống X: [Mức độ - Mã tiêu chí] <Mô tả tình huống cụ thể từ tài liệu nguồn>", dòng tiếp theo "Câu X. Xác định tính đúng hoặc sai của các phát biểu sau:", tiếp theo là 4 ý a), b), c), d) và ghi [Đúng] hoặc [Sai] ở cuối mỗi phát biểu a, b, c, d.
-   - Nếu là Trả lời ngắn / Điền khuyết: Xuống dòng ghi "Đáp án: <câu trả lời>".
-   - Nếu là Tự luận (BẮT BUỘC ĐỦ 4 Ý & HƯỚNG DẪN CHẤM DẠNG BẢNG): Đầu câu có nhãn [TL][Mức độ - Mã tiêu chí] kèm lời dẫn bài toán, xuống dòng chia thành ĐỦ 4 ý nhỏ a), b), c), d). Sau đó xuống dòng ghi "Hướng dẫn chấm:" rồi trình bày ĐỦ 4 dòng a), b), c), d) tương ứng, cuối mỗi dòng ghi rõ thang điểm "- 0,25 điểm." (tổng 1,0 điểm) để phần mềm tự động dựng Bảng Hướng dẫn chấm 2 cột (Cột 1: Ý hỏi a, b, c, d | Cột 2: Nội dung đáp án & Điểm).
-
-KHUNG CÚ PHÁP TRÌNH BÀY MẪU (CHỈ MINH HỌA CẤU TRÚC, HÃY THAY THẾ PHẦN TRONG NGOẶC VUÔNG BẰNG NỘI DUNG TỪ TÀI LIỆU NGUỒN):
+KHUNG CÚ PHÁP MẪU:
 
 ${formatExample}`;
   };
@@ -2776,162 +2831,201 @@ ${formatExample}`;
         </>
       )}
 
-      {/* AI Generate Question Modal */}
+      {/* AI Prompt & Direct Paste Import Modal (Phân bổ số câu theo từng YCCĐ + MathType + Dán nhận diện 1 chạm) */}
       {isGenModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-            <div className="bg-white rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
-                <div className="p-5 border-b border-gray-100 flex justify-between items-center bg-gray-50 shrink-0">
-                    <h3 className="text-lg font-bold text-gray-800 flex items-center gap-2">
-                        <Wand2 className="text-purple-600" /> Tạo câu hỏi bằng AI ({activeSection === 'mc' ? 'Trắc nghiệm' : 'Tự luận'})
-                    </h3>
-                    <button onClick={() => setIsGenModalOpen(false)} className="text-gray-400 hover:text-gray-600 transition-colors">
-                        <X size={24} />
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-3 sm:p-4">
+            <div className="bg-white rounded-2xl w-full max-w-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
+                <div className="px-5 py-4 border-b border-slate-200 flex justify-between items-center bg-slate-50 shrink-0">
+                    <div>
+                        <h3 className="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
+                            <Wand2 className="text-indigo-600" size={20} /> Sinh Prompt theo YCCĐ &amp; Nhận câu hỏi từ AI ({activeSection === 'mc' ? 'Trắc nghiệm' : 'Tự luận'})
+                        </h3>
+                        <p className="text-xs text-slate-500 mt-0.5">
+                            Cài số câu cho từng YCCĐ → Copy Prompt sang bất kỳ AI nào (ChatGPT, Gemini, Claude...) → Dán kết quả vào dưới để tự động nhận diện.
+                        </p>
+                    </div>
+                    <button onClick={() => setIsGenModalOpen(false)} className="min-w-[40px] min-h-[40px] rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-200 flex items-center justify-center transition-colors cursor-pointer">
+                        <X size={20} />
                     </button>
                 </div>
                 
                 <div className="p-5 space-y-4 flex-1 overflow-y-auto">
-                    <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">Mức độ nhận thức</label>
-                        <select 
-                            className="w-full p-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 outline-none"
-                            value={genLevel}
-                            onChange={(e) => setGenLevel(e.target.value)}
-                        >
-                            <option value="NB">Nhận biết</option>
-                            <option value="TH">Thông hiểu</option>
-                            <option value="VD">Vận dụng</option>
-                            <option value="VDC">Vận dụng cao</option>
-                            <option value="ALL">Tất cả mức độ (NB, TH, VD - Tự động phân bổ)</option>
-                        </select>
-                         {/* Warning Block */}
-                        {genLevel !== 'ALL' && currentCriteriaData && (!currentCriteriaData[genLevel] || currentCriteriaData[genLevel].length === 0) && (
-                             <div className="mt-2 p-2 bg-yellow-50 border border-yellow-200 rounded text-xs text-yellow-800 flex gap-2 items-start">
-                                <AlertCircle size={14} className="mt-0.5 flex-shrink-0" />
-                                <span>
-                                    <strong>Lưu ý:</strong> Bài "<strong>{lesson}</strong>" không có YCCĐ riêng ở mức này, hệ thống đã tự động hiển thị toàn bộ YCCĐ của bài bên dưới để bạn chọn.
-                                </span>
-                             </div>
-                        )}
-                    </div>
-                    <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">Dạng câu hỏi</label>
-                        <select 
-                            className="w-full p-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 outline-none"
-                            value={genType}
-                            onChange={(e) => setGenType(e.target.value)}
-                        >
-                            {activeSection === 'mc' ? (
-                                <>
-                                    <optgroup label="Phần I: Trắc nghiệm 1 đáp án (Nhiều lựa chọn)">
-                                        <option value="multiple-choice">Trắc nghiệm nhiều lựa chọn (Phần I - 4 chọn 1)</option>
-                                    </optgroup>
-                                    <optgroup label="Phần II: Trắc nghiệm Đúng / Sai (1 dạng chung)">
-                                        <option value="true-false">Trắc nghiệm Đúng / Sai (Tình huống + 4 ý a, b, c, d)</option>
-                                        <option value="multiple-answer">Trắc nghiệm Đúng / Sai (Nhiều đáp án đúng)</option>
-                                    </optgroup>
-                                    <optgroup label="Phần III: Trả lời ngắn / Khuyết từ">
-                                        <option value="short-answer">Trắc nghiệm Trả lời ngắn (Phần III - Chuẩn 2025)</option>
-                                        <option value="fill-blank">Điền khuyết / Khuyết từ</option>
-                                    </optgroup>
-                                </>
-                            ) : (
-                                <option value="essay">Tự luận (Kèm barem chấm chi tiết)</option>
-                            )}
-                        </select>
-                    </div>
-                    <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">Tiêu chí (Tùy chọn)</label>
-                        <select 
-                            className="w-full p-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 outline-none"
-                            value={genCriteriaCode}
-                            onChange={(e) => setGenCriteriaCode(e.target.value)}
-                        >
-                            <option value="">-- Mặc định (Theo bài học) --</option>
-                            {getCriteriaOptionsForLevel(genLevel === 'ALL' ? 'NB' : genLevel).map((c, i) => {
-                                const code = c.split(' ')[0];
-                                return <option key={i} value={code}>{c}</option>
-                            })}
-                        </select>
+                    {/* Hàng 1: Mức độ (chuẩn 3 mức CV 7991) + Dạng câu hỏi */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label className="block text-xs font-bold text-slate-700 mb-1">Mức độ nhận thức (CV 7991)</label>
+                            <select 
+                                className="w-full min-h-[42px] px-3 py-2 border border-slate-300 rounded-xl text-xs font-semibold focus:ring-2 focus:ring-indigo-500 outline-none bg-white"
+                                value={genLevel}
+                                onChange={(e) => {
+                                    setGenLevel(e.target.value);
+                                    setGenCriteriaCounts({});
+                                }}
+                            >
+                                <option value="NB">Nhận biết (Biết)</option>
+                                <option value="TH">Thông hiểu (Hiểu)</option>
+                                <option value="VD">Vận dụng</option>
+                                <option value="ALL">Tất cả 3 mức độ (NB, TH, VD)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label className="block text-xs font-bold text-slate-700 mb-1">Dạng câu hỏi</label>
+                            <select 
+                                className="w-full min-h-[42px] px-3 py-2 border border-slate-300 rounded-xl text-xs font-semibold focus:ring-2 focus:ring-indigo-500 outline-none bg-white"
+                                value={genType}
+                                onChange={(e) => setGenType(e.target.value)}
+                            >
+                                {activeSection === 'mc' ? (
+                                    <>
+                                        <optgroup label="Phần I: Trắc nghiệm 1 đáp án">
+                                            <option value="multiple-choice">Nhiều lựa chọn (4 chọn 1)</option>
+                                        </optgroup>
+                                        <optgroup label="Phần II: Trắc nghiệm Đúng / Sai">
+                                            <option value="true-false">Đúng / Sai (Tình huống + 4 ý a, b, c, d)</option>
+                                            <option value="multiple-answer">Đúng / Sai (Nhiều đáp án đúng)</option>
+                                        </optgroup>
+                                        <optgroup label="Phần III: Trả lời ngắn / Điền khuyết (Đa môn)">
+                                            <option value="short-answer">Trả lời ngắn</option>
+                                            <option value="fill-blank">Điền khuyết / Khuyết từ</option>
+                                        </optgroup>
+                                    </>
+                                ) : (
+                                    <option value="essay">Tự luận (Kèm hướng dẫn chấm chi tiết)</option>
+                                )}
+                            </select>
+                        </div>
                     </div>
 
-                    {/* PDF Grounding Attachment */}
-                    <div>
-                        <div className="flex items-center justify-between mb-1.5">
-                            <label className="text-sm font-semibold text-gray-800 flex items-center gap-1.5">
-                                <FileText size={16} className="text-purple-600" /> Ngữ liệu PDF tham khảo (Tùy chọn)
+                    {/* Tùy chọn MathType / LaTeX cho môn Toán, Lý, Hóa */}
+                    <div className="p-3 rounded-xl bg-amber-50/70 border border-amber-200 flex items-start sm:items-center justify-between gap-2 flex-wrap">
+                        <label className="inline-flex items-center gap-2 text-xs font-bold text-amber-950 cursor-pointer">
+                            <input
+                                type="checkbox"
+                                checked={useMathTypeLatex}
+                                onChange={(e) => setUseMathTypeLatex(e.target.checked)}
+                                className="w-4 h-4 rounded accent-amber-600"
+                            />
+                            <span>Bật chuẩn công thức Toán học (MathType / LaTeX <code className="bg-amber-100 px-1 rounded">$...$</code>)</span>
+                        </label>
+                        <span className="text-[11px] text-amber-800">
+                            Dành cho Toán, Lý, Hóa — dán Word bấm <code className="font-bold">Alt+\</code> ra MathType chuẩn
+                        </span>
+                    </div>
+
+                    {/* Bảng phân bổ số lượng câu hỏi chi tiết theo từng YCCĐ */}
+                    <div className="space-y-2">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                            <label className="text-xs font-bold text-slate-800">
+                                Bước 1: Đặt số lượng câu hỏi theo từng Yêu cầu cần đạt (Tổng: <span className="text-indigo-700">{totalGenPromptQuestions} câu</span>)
                             </label>
-                            {genPdf && (
-                                <span className="text-[11px] text-emerald-600 font-bold flex items-center gap-1">
-                                    <CheckCircle2 size={13} /> Đã nạp PDF
-                                </span>
+                            {genActiveCriteriaRows.length > 0 && (
+                                <div className="flex items-center gap-1.5 text-[11px]">
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            const next: Record<string, number> = {};
+                                            genActiveCriteriaRows.forEach((r) => { next[r.key] = 2; });
+                                            setGenCriteriaCounts(next);
+                                        }}
+                                        className="px-2 py-1 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold cursor-pointer"
+                                    >
+                                        2 câu/YCCĐ
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            const next: Record<string, number> = {};
+                                            genActiveCriteriaRows.forEach((r) => { next[r.key] = 1; });
+                                            setGenCriteriaCounts(next);
+                                        }}
+                                        className="px-2 py-1 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold cursor-pointer"
+                                    >
+                                        1 câu/YCCĐ
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            const next: Record<string, number> = {};
+                                            genActiveCriteriaRows.forEach((r) => { next[r.key] = 0; });
+                                            setGenCriteriaCounts(next);
+                                        }}
+                                        className="px-2 py-1 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-600 font-semibold cursor-pointer"
+                                    >
+                                        Về 0
+                                    </button>
+                                </div>
                             )}
                         </div>
 
-                        {!genPdf ? (
-                            <label className="border-2 border-dashed border-purple-200 hover:border-purple-400 bg-purple-50/40 hover:bg-purple-50/80 rounded-xl p-3.5 flex flex-col items-center justify-center cursor-pointer transition-all text-center group">
-                                <FileUp className="text-purple-500 mb-1 group-hover:scale-110 transition-transform" size={24} />
-                                <span className="text-xs font-bold text-purple-900">Bấm để tải file PDF (SGK, SGV, đề mẫu...)</span>
-                                <span className="text-[10px] text-gray-500 mt-0.5">AI sẽ đọc trực tiếp nội dung PDF này để ra đề bám sát 100% ngữ liệu</span>
-                                <input 
-                                    type="file" 
-                                    accept=".pdf,application/pdf" 
-                                    className="hidden" 
-                                    onChange={(e) => handlePdfFileChange(e, 'gen')} 
-                                />
-                            </label>
+                        {genActiveCriteriaRows.length > 0 ? (
+                            <div className="max-h-48 overflow-y-auto border border-slate-200 rounded-xl divide-y divide-slate-100 bg-slate-50/50">
+                                {genActiveCriteriaRows.map((row) => {
+                                    const val = genCriteriaCounts[row.key] ?? 0;
+                                    return (
+                                        <div key={row.key} className="px-3 py-2 flex items-center justify-between gap-3 bg-white hover:bg-indigo-50/30 transition-colors">
+                                            <div className="min-w-0 flex-1 text-xs text-slate-700 leading-snug">
+                                                <span className={`inline-block mr-1.5 px-1.5 py-0.5 rounded font-mono text-[10px] font-bold ${
+                                                    row.level === 'NB' ? 'bg-emerald-100 text-emerald-800'
+                                                    : row.level === 'TH' ? 'bg-blue-100 text-blue-800'
+                                                    : 'bg-amber-100 text-amber-800'
+                                                }`}>
+                                                    {row.level} - {row.code}
+                                                </span>
+                                                <span>{row.fullText}</span>
+                                            </div>
+                                            <div className="flex items-center gap-1 shrink-0">
+                                                <input
+                                                    type="number"
+                                                    min={0}
+                                                    max={20}
+                                                    value={val}
+                                                    onChange={(e) => {
+                                                        const num = Math.max(0, Math.min(20, parseInt(e.target.value, 10) || 0));
+                                                        setGenCriteriaCounts((prev) => ({ ...prev, [row.key]: num }));
+                                                    }}
+                                                    className="w-16 min-h-[36px] px-2 py-1 border border-slate-300 rounded-lg text-center text-xs font-bold text-indigo-700 bg-white focus:border-indigo-500 outline-none"
+                                                />
+                                                <span className="text-[11px] text-slate-500">câu</span>
+                                            </div>
+                                        </div>
+                                    );
+                                })}
+                            </div>
                         ) : (
-                            <div className="bg-purple-50 border border-purple-200 rounded-xl p-3 flex items-center justify-between">
-                                <div className="flex items-center gap-2.5 overflow-hidden">
-                                    <div className="w-8 h-8 rounded-lg bg-purple-200 text-purple-800 flex items-center justify-center flex-shrink-0 font-bold text-xs">
-                                        PDF
-                                    </div>
-                                    <div className="truncate">
-                                        <p className="text-xs font-bold text-purple-900 truncate">{genPdf.name}</p>
-                                        <p className="text-[10px] text-purple-600 font-medium">{genPdf.size} • AI sẽ ra đề bám sát nội dung này</p>
-                                    </div>
+                            <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 space-y-2">
+                                <p className="text-xs text-amber-900">
+                                    Bài "<strong>{lesson}</strong>" chưa có danh sách YCCĐ riêng ở mức độ này. Bạn có thể chọn <strong>Tất cả 3 mức độ</strong>, nạp JSON YCCĐ hoặc nhập tổng số câu bên dưới:
+                                </p>
+                                <div className="flex items-center gap-2">
+                                    <span className="text-xs font-bold text-slate-700">Tổng số câu hỏi:</span>
+                                    <input
+                                        type="number"
+                                        min={1}
+                                        max={50}
+                                        value={genQuantity}
+                                        onChange={(e) => setGenQuantity(parseInt(e.target.value, 10) || 1)}
+                                        className="w-20 min-h-[36px] px-2.5 py-1 border border-slate-300 rounded-lg text-xs font-bold bg-white"
+                                    />
                                 </div>
-                                <button 
-                                    type="button"
-                                    onClick={() => setGenPdf(null)}
-                                    className="p-1 hover:bg-purple-200 rounded-lg text-purple-700 transition-colors"
-                                    title="Gỡ bỏ tài liệu này"
-                                >
-                                    <X size={16} />
-                                </button>
                             </div>
                         )}
                     </div>
 
-                    <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">Số lượng câu hỏi</label>
-                        <input 
-                            type="number" 
-                            min="1" 
-                            max="50" 
-                            className="w-full p-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 outline-none"
-                            value={genQuantity}
-                            onChange={(e) => setGenQuantity(parseInt(e.target.value) || 1)}
-                        />
-                    </div>
-
-                    {/* Chức năng Sinh Prompt để Copy sang ChatGPT / Gemini ngoài */}
+                    {/* Khối Copy Prompt */}
                     <div className="bg-indigo-50/90 border border-indigo-200 rounded-xl p-3.5 space-y-2.5">
-                        <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center justify-between gap-2 flex-wrap">
                             <div className="text-xs font-bold text-indigo-950 flex items-center gap-1.5">
                                 <Copy size={14} className="text-indigo-600" />
-                                Sinh Prompt chuẩn để Copy sang ChatGPT / Gemini
+                                Copy Prompt gửi cho bất kỳ AI nào (kèm tài liệu nguồn của bạn)
                             </div>
                             <button
                                 type="button"
                                 onClick={() => setShowPromptPreview(prev => !prev)}
                                 className="text-[11px] font-semibold text-indigo-700 hover:text-indigo-900 underline cursor-pointer"
                             >
-                                {showPromptPreview ? 'Ẩn nội dung Prompt' : 'Xem nội dung Prompt'}
+                                {showPromptPreview ? 'Ẩn nội dung Prompt' : 'Xem trước Prompt'}
                             </button>
                         </div>
-                        <p className="text-[11px] text-indigo-800 leading-relaxed">
-                            Tự động kết xuất Prompt theo đúng <strong>Bài học</strong>, <strong>Mức độ ({genLevel})</strong>, <strong>Tiêu chí</strong> và <strong>Số lượng ({genQuantity} câu)</strong> bạn chọn ở trên. Copy kèm file đính kèm đưa vào AI ngoài để nhận kết quả khớp 100% với <strong>Nhập hàng loạt (AI Scan)</strong>.
-                        </p>
                         {showPromptPreview && (
                             <textarea
                                 readOnly
@@ -2941,55 +3035,75 @@ ${formatExample}`;
                                 className="w-full p-2.5 bg-white border border-indigo-200 rounded-lg text-[11px] font-mono text-slate-700 focus:outline-none"
                             />
                         )}
-                        <div className="flex flex-wrap items-center gap-2 pt-0.5">
-                            <button
-                                type="button"
-                                onClick={() => handleCopyExternalPrompt(false)}
-                                className="flex-1 py-2 px-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm transition-colors cursor-pointer"
-                            >
-                                {copiedPromptSuccess ? <Check size={14} /> : <Copy size={14} />}
-                                {copiedPromptSuccess ? 'Đã Copy Prompt!' : 'Copy Prompt'}
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => handleCopyExternalPrompt(true)}
-                                className="flex-1 py-2 px-3 bg-white hover:bg-indigo-100 text-indigo-700 border border-indigo-300 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-                                title="Copy Prompt và chuyển ngay sang cửa sổ Nhập hàng loạt (AI Scan) để chờ dán kết quả"
-                            >
-                                <Layers size={14} />
-                                Copy & Mở AI Scan
-                            </button>
-                        </div>
+                        <button
+                            type="button"
+                            disabled={totalGenPromptQuestions <= 0}
+                            onClick={() => handleCopyExternalPrompt(false)}
+                            className="w-full min-h-[44px] py-2 px-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-2 shadow-sm transition-colors cursor-pointer disabled:opacity-50"
+                        >
+                            {copiedPromptSuccess ? <Check size={15} /> : <Copy size={15} />}
+                            <span>
+                                {copiedPromptSuccess
+                                    ? `Đã Copy Prompt (${totalGenPromptQuestions} câu)! Hãy dán sang AI kèm tài liệu nguồn`
+                                    : `Copy Prompt chuẩn (${totalGenPromptQuestions} câu${useMathTypeLatex ? ' • MathType' : ''})`}
+                            </span>
+                        </button>
                     </div>
 
-                    <div className="text-xs text-emerald-800 bg-emerald-50/80 border border-emerald-200 p-3 rounded-xl space-y-1">
-                        <p className="font-bold flex items-center gap-1.5 text-emerald-900">
-                            <Sparkles size={14} className="text-emerald-600" /> Hệ thống bảo đảm 100% không gián đoạn:
-                        </p>
-                        <p className="leading-relaxed">
-                            Tạo <strong>{genQuantity}</strong> câu hỏi bám sát bài <strong>"{lesson}"</strong> {genPdf ? `và tài liệu PDF "${genPdf.name}"` : ''}. Khi API Key hết hạn ngạch hoặc chưa cài đặt, hệ thống tự động kích hoạt Bộ sinh Sư phạm Chuẩn GDPT 2018.
-                        </p>
+                    {/* Bước 2: Dán kết quả AI trả về -> Tự động nhận diện ngay trong form */}
+                    <div className="space-y-2 pt-2 border-t border-slate-200">
+                        <div className="flex items-center justify-between gap-2 flex-wrap">
+                            <label className="text-xs font-bold text-emerald-800 flex items-center gap-1.5">
+                                <CheckCircle2 size={15} className="text-emerald-600" />
+                                Bước 2: Dán kết quả câu hỏi AI vừa tạo vào đây để tự động nhận diện
+                            </label>
+                            {genParsedQuestions.length > 0 && (
+                                <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold">
+                                    Đã nhận diện: {genParsedQuestions.length} câu hỏi
+                                </span>
+                            )}
+                        </div>
+                        <textarea
+                            rows={6}
+                            value={genPasteOutput}
+                            onChange={(e) => setGenPasteOutput(e.target.value)}
+                            placeholder="Dán (Ctrl+V) toàn bộ câu hỏi mà ChatGPT / Gemini / Claude vừa xuất ra vào đây... Hệ thống tự tách câu dẫn, đáp án đúng, mức độ và mã YCCĐ (1.1, 1.2...) tương ứng."
+                            className="w-full p-3 border border-emerald-300 rounded-xl text-xs font-mono leading-relaxed bg-white focus:ring-2 focus:ring-emerald-500 outline-none"
+                        />
                     </div>
                 </div>
 
-                <div className="p-4 border-t border-gray-100 flex justify-between items-center gap-2 bg-gray-50 shrink-0">
+                <div className="px-5 py-3.5 border-t border-slate-200 flex flex-wrap justify-between items-center gap-2 bg-slate-50 shrink-0">
                     <button
                         type="button"
-                        onClick={() => handleCopyExternalPrompt(false)}
-                        className="px-3.5 py-2 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200 rounded-lg transition-colors font-bold text-xs flex items-center gap-1.5 cursor-pointer"
+                        onClick={handleGenerateQuestion}
+                        disabled={isGenerating}
+                        className="min-h-[40px] px-3 py-2 bg-white hover:bg-purple-50 text-purple-700 border border-purple-200 rounded-xl transition-colors font-semibold text-xs flex items-center gap-1.5 disabled:opacity-60 cursor-pointer"
+                        title="Hoặc gọi trực tiếp AI tích hợp nếu đã cấu hình Gemini API Key"
                     >
-                        <Copy size={15} />
-                        {copiedPromptSuccess ? 'Đã Copy!' : 'Copy Prompt'}
+                        {isGenerating ? <Loader2 size={14} className="animate-spin" /> : <Sparkles size={14} />}
+                        <span>Tạo trực tiếp bằng API</span>
                     </button>
                     <div className="flex items-center gap-2">
-                        <button onClick={() => setIsGenModalOpen(false)} className="px-4 py-2 text-gray-600 hover:bg-gray-200 rounded-lg transition-colors font-medium text-sm">Hủy bỏ</button>
-                        <button 
-                            onClick={handleGenerateQuestion} 
-                            disabled={isGenerating}
-                            className="px-5 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors font-medium text-sm flex items-center gap-2 disabled:opacity-70"
+                        <button
+                            type="button"
+                            onClick={() => setIsGenModalOpen(false)}
+                            className="min-h-[44px] px-4 py-2 text-slate-600 hover:bg-slate-200 rounded-xl transition-colors font-semibold text-xs cursor-pointer"
                         >
-                            {isGenerating ? <Loader2 size={18} className="animate-spin" /> : <Sparkles size={18} />}
-                            Tạo ngay
+                            Đóng
+                        </button>
+                        <button 
+                            type="button"
+                            onClick={handleDirectImportFromGenModal} 
+                            disabled={genParsedQuestions.length === 0}
+                            className="min-h-[44px] px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl transition-colors font-bold text-xs flex items-center gap-1.5 shadow-sm disabled:opacity-50 cursor-pointer"
+                        >
+                            <CheckCircle2 size={16} />
+                            <span>
+                                {genParsedQuestions.length > 0
+                                    ? `Nhập ngay ${genParsedQuestions.length} câu hỏi`
+                                    : 'Dán kết quả AI để nhập'}
+                            </span>
                         </button>
                     </div>
                 </div>
