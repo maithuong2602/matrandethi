@@ -474,7 +474,7 @@ export function buildMatrixDataFromCurriculumBook(
 
 /**
  * Sinh Prompt AI đa môn chuẩn 3 mức độ CV 7991 (NB / TH / VD — KHÔNG CÓ VDC, KHÔNG cần series)
- * Dùng linh hoạt cho mọi môn học (Toán dùng Chương, Tin/KHTN dùng Chủ đề, Tiếng Anh dùng Unit, Ngữ văn dùng Bài/Thể loại...)
+ * Nguồn Yêu cầu cần đạt (YCCĐ) bám chuẩn Chương trình GDPT 2018 (TT 32/2018/TT-BGDĐT) & Kế hoạch giáo dục môn học (Phụ lục 1 CV 5512)
  */
 export function buildMultiSubjectCurriculumJsonPrompt(opts: {
   subject: string;
@@ -486,7 +486,7 @@ export function buildMultiSubjectCurriculumJsonPrompt(opts: {
   const scope = (opts.chapterScope || 'Toàn bộ các Chương / Chủ đề / Unit trong tài liệu đính kèm').trim();
 
   return `# VAI TRÒ
-Bạn là Chuyên gia Chương trình GDPT 2018 & Khảo thí theo Công văn 7991/BGDĐT. Nhiệm vụ của bạn là chuyển đổi nội dung Sách giáo khoa / Chương trình môn **${subj} Lớp ${grade}** thành **01 tệp JSON chuẩn** để nạp trực tiếp vào hệ thống xây dựng Ma trận & Bản đặc tả (ExamMaster Pro).
+Bạn là Chuyên gia Chương trình GDPT 2018 (Thông tư 32/2018/TT-BGDĐT) & Khảo thí theo Công văn 7991/BGDĐT. Nhiệm vụ của bạn là chuyển đổi **Chương trình môn học / Kế hoạch dạy học (Phụ lục 1 CV 5512)** môn **${subj} Lớp ${grade}** thành **01 tệp JSON chuẩn Yêu cầu cần đạt (YCCĐ)** để nạp trực tiếp vào hệ thống Ngân hàng Câu hỏi & Ma trận (ExamMaster Pro).
 
 # QUY TẮC BẮT BUỘC
 1. **Chỉ xuất DUY NHẤT 01 khối JSON hợp lệ** (bọc trong \`\`\`json ... \`\`\`), không viết lời chào hay giải thích bên ngoài.
@@ -495,8 +495,8 @@ Bạn là Chuyên gia Chương trình GDPT 2018 & Khảo thí theo Công văn 79
    - \`TH\` (Hiểu / Thông hiểu) — đánh mã \`2.1\`, \`2.2\`...
    - \`VD\` (Vận dụng) — đánh mã \`3.1\`, \`3.2\`...
    - **KHÔNG tạo trường \`VDC\` (đã bỏ Vận dụng cao).** Mọi yêu cầu thực hành, tổng hợp, giải quyết vấn đề thực tiễn đều xếp vào \`VD\`.
-3. **Tên phân mục linh hoạt theo đúng đặc thù môn học:** Trong trường \`unitTitle\`, hãy giữ nguyên tên gọi đúng của môn học đó (VD: *Chương 1: ...* với Toán; *Chủ đề 1: ...* với Tin học/KHTN; *Unit 1: ...* với Tiếng Anh; *Bài 1 / Thể loại: ...* với Ngữ văn). Nếu SGK không chia Chương/Chủ đề mà chỉ có danh sách Bài, gom vào 1 phần tử \`units\` chung theo Học kì.
-4. **Yêu cầu cần đạt (YCCĐ) của từng bài phải chính xác theo SGK:** Nếu một bài không có YCCĐ ở mức nào thì để mảng rỗng \`[]\` (không tự bịa).
+3. **Nguồn chuẩn của Yêu cầu cần đạt (YCCĐ):** YCCĐ phải trích xuất chính xác theo **Chương trình GDPT 2018** và **Kế hoạch giáo dục môn học (Phụ lục 1 CV 5512)** tôi đính kèm/dán bên dưới (KHÔNG tự suy diễn hoặc bịa đặt ngoài chương trình). Nếu một bài không có YCCĐ ở mức nào thì để mảng rỗng \`[]\`.
+4. **Tên phân mục linh hoạt theo đúng đặc thù môn học:** Trong trường \`unitTitle\`, giữ nguyên tên phân mục đúng của môn học đó (VD: *Chương 1: ...* với Toán; *Chủ đề 1: ...* với Tin học/KHTN; *Unit 1: ...* với Tiếng Anh; *Bài 1 / Thể loại: ...* với Ngữ văn). Nếu không chia Chương/Chủ đề mà chỉ có danh sách Bài, gom vào 1 phần tử \`units\` chung theo Học kì.
 5. **Hỗ trợ mọi môn học:** Gợi ý rõ dạng câu hỏi phù hợp trong \`recommendedQuestionTypes\` (\`single-choice\`, \`true-false\`, \`short-answer\`, \`essay\`).
 
 # CẤU TRÚC JSON BẮT BUỘC
@@ -511,29 +511,21 @@ Bạn là Chuyên gia Chương trình GDPT 2018 & Khảo thí theo Công văn 79
   "units": [
     {
       "unitId": "U1",
-      "unitTitle": "Chương 1 / Chủ đề 1 / Unit 1: TÊN ĐÚNG THEO MỤC LỤC SGK",
+      "unitTitle": "Chương 1 / Chủ đề 1 / Unit 1: TÊN ĐÚNG THEO KẾ HOẠCH DẠY HỌC",
       "defaultCompetency": "",
       "lessons": [
         {
           "lessonId": "L${grade}_B01",
           "lessonNumber": "1",
-          "lessonTitle": "Bài 1: Tên bài học / đơn vị kiến thức chính xác theo SGK",
+          "lessonTitle": "Bài 1: Tên bài học / đơn vị kiến thức theo Kế hoạch dạy học",
           "semester": 1,
-          "pages": "SGK/5-9",
           "keywords": ["từ khóa 1", "tu khoa 1"],
-          "summary": "Tóm tắt kiến thức trọng tâm cốt lõi của bài (2-3 câu).",
+          "summary": "Tóm tắt trọng tâm cần đạt của bài (2-3 câu).",
           "criteriaByLevel": {
-            "NB": ["1.1 Yêu cầu cần đạt mức Biết..."],
-            "TH": ["2.1 Yêu cầu cần đạt mức Hiểu..."],
-            "VD": ["3.1 Yêu cầu cần đạt mức Vận dụng..."]
+            "NB": ["1.1 Yêu cầu cần đạt mức Biết theo CT GDPT 2018..."],
+            "TH": ["2.1 Yêu cầu cần đạt mức Hiểu theo CT GDPT 2018..."],
+            "VD": ["3.1 Yêu cầu cần đạt mức Vận dụng theo CT GDPT 2018..."]
           },
-          "keyConcepts": [
-            {
-              "term": "Khái niệm / Công thức / Định lí / Cấu trúc cốt lõi",
-              "definition": "Diễn giải ngắn gọn, chính xác theo SGK",
-              "example": "Ví dụ minh họa ngắn"
-            }
-          ],
           "recommendedQuestionTypes": ["single-choice", "true-false", "short-answer", "essay"]
         }
       ]
@@ -543,7 +535,7 @@ Bạn là Chuyên gia Chương trình GDPT 2018 & Khảo thí theo Công văn 79
 \`\`\`
 
 # PHẠM VI CẦN TRÍCH XUẤT
-Hãy trích xuất: **${scope}** từ tài liệu SGK / Chương trình môn **${subj} ${grade}** tôi gửi kèm dưới đây thành đúng JSON hợp lệ trên.`;
+Hãy trích xuất: **${scope}** từ tài liệu **Chương trình GDPT 2018 / Kế hoạch dạy học (Phụ lục 1 CV 5512)** môn **${subj} ${grade}** tôi gửi kèm dưới đây thành đúng JSON hợp lệ trên.`;
 }
 
 /**
@@ -572,21 +564,13 @@ export function downloadSampleCurriculumJson(subject = 'Toán', grade = '8'): vo
             lessonNumber: '1',
             lessonTitle: 'Bài 1: Bài học mẫu số 1',
             semester: 1,
-            pages: 'SGK/5-8',
             keywords: ['khái niệm cơ bản', 'khai niem co ban'],
-            summary: 'Giới thiệu các khái niệm cốt lõi và ứng dụng thực tế.',
+            summary: 'Trọng tâm yêu cầu cần đạt theo CT GDPT 2018.',
             criteriaByLevel: {
-              NB: ['1.1 Nhận biết được các khái niệm cơ bản của bài học.'],
-              TH: ['2.1 Giải thích được ý nghĩa và lấy được ví dụ minh họa.'],
+              NB: ['1.1 Nhận biết được các khái niệm cơ bản của bài học theo CT GDPT 2018.'],
+              TH: ['2.1 Giải thích được ý nghĩa và nêu được ví dụ minh họa.'],
               VD: ['3.1 Vận dụng kiến thức giải quyết được bài toán thực tiễn đơn giản.'],
             },
-            keyConcepts: [
-              {
-                term: 'Khái niệm mẫu',
-                definition: 'Định nghĩa ngắn gọn theo SGK.',
-                example: 'Ví dụ minh họa cụ thể.',
-              },
-            ],
             recommendedQuestionTypes: ['single-choice', 'true-false', 'short-answer', 'essay'],
           },
         ],
@@ -598,7 +582,7 @@ export function downloadSampleCurriculumJson(subject = 'Toán', grade = '8'): vo
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `Mau_YCCD_SGK_${subject.replace(/\s+/g, '_')}_Lop${grade}_CV7991.json`;
+  a.download = `Mau_YCCD_CTGDPT2018_${subject.replace(/\s+/g, '_')}_Lop${grade}_CV7991.json`;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);

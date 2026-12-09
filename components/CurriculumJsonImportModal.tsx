@@ -183,10 +183,10 @@ export const CurriculumJsonImportModal: React.FC<CurriculumJsonImportModalProps>
           <div>
             <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
               <FileJson className="w-5 h-5 text-indigo-600" />
-              <span>Nạp JSON Yêu cầu cần đạt (SGK) chuẩn 3 mức độ</span>
+              <span>Nạp JSON Yêu cầu cần đạt (CT GDPT 2018) chuẩn 3 mức độ</span>
             </h3>
             <p className="text-xs text-slate-500 mt-0.5">
-              Làm chuẩn YCCĐ <strong>Biết (NB) – Hiểu (TH) – Vận dụng (VD)</strong> cho Ngân hàng Câu hỏi &amp; đồng bộ tự động sang Ma trận.
+              Làm chuẩn YCCĐ <strong>Biết (NB) – Hiểu (TH) – Vận dụng (VD)</strong> theo CT GDPT 2018 / Kế hoạch dạy học cho Ngân hàng Câu hỏi &amp; đồng bộ sang Ma trận.
             </p>
           </div>
           <button
@@ -235,7 +235,7 @@ export const CurriculumJsonImportModal: React.FC<CurriculumJsonImportModalProps>
             }`}
           >
             <BookOpen className="w-4 h-4" />
-            <span>3. Kho SGK JSON đã nạp ({savedBooks.length})</span>
+            <span>3. Kho YCCĐ JSON đã nạp ({savedBooks.length})</span>
           </button>
         </div>
 
@@ -445,7 +445,7 @@ export const CurriculumJsonImportModal: React.FC<CurriculumJsonImportModalProps>
 
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="text-xs font-bold text-violet-800">
-                  Copy Prompt bên dưới gửi ChatGPT / Gemini / Claude kèm PDF/Word SGK, rồi dán JSON kết quả vào Tab 1:
+                  Copy Prompt bên dưới gửi ChatGPT / Gemini / Claude kèm file Chương trình môn học (CT GDPT 2018) hoặc Kế hoạch dạy học (Phụ lục 1 CV 5512), rồi dán JSON kết quả vào Tab 1:
                 </div>
                 <div className="flex flex-wrap gap-2">
                   <button
@@ -480,7 +480,7 @@ export const CurriculumJsonImportModal: React.FC<CurriculumJsonImportModalProps>
             <div className="space-y-3">
               {savedBooks.length === 0 ? (
                 <div className="p-8 text-center rounded-2xl border border-dashed border-slate-300 text-xs text-slate-500">
-                  Chưa có bộ SGK JSON nào được nạp. Hãy sang Tab 1 để tải tệp <code>.json</code> hoặc Tab 2 để lấy Prompt tạo từ AI.
+                  Chưa có bộ YCCĐ JSON nào được nạp. Hãy sang Tab 1 để tải tệp <code>.json</code> hoặc Tab 2 để lấy Prompt tạo từ Chương trình GDPT 2018 / Kế hoạch dạy học.
                 </div>
               ) : (
                 savedBooks.map((book) => {
@@ -515,7 +515,7 @@ export const CurriculumJsonImportModal: React.FC<CurriculumJsonImportModalProps>
                             }
                           }}
                           className="min-w-[40px] min-h-[40px] rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 flex items-center justify-center cursor-pointer"
-                          title="Xóa bộ SGK JSON này"
+                          title="Xóa bộ YCCĐ JSON này"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
