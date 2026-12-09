@@ -864,7 +864,7 @@ const QuestionManager: React.FC = () => {
       if (section === 'essay') {
           setGenType('essay');
       } else if (lastSameCategoryQ?.questionType && lastSameCategoryQ.questionType !== 'essay') {
-          setGenType(lastSameCategoryQ.questionType);
+          setGenType(lastSameCategoryQ.questionType === 'multiple-answer' ? 'true-false' : lastSameCategoryQ.questionType);
       } else if (genType === 'essay') {
           setGenType('multiple-choice');
       }
@@ -2091,7 +2091,6 @@ ${formatExample}`;
                                     </optgroup>
                                     <optgroup label="Phần II: Trắc nghiệm Đúng / Sai (1 dạng chung)">
                                         <option value="true-false">Trắc nghiệm Đúng / Sai (Tình huống + 4 ý a, b, c, d)</option>
-                                        <option value="multiple-answer">Trắc nghiệm Đúng / Sai (Nhiều đáp án đúng)</option>
                                     </optgroup>
                                     <optgroup label="Phần III: Trả lời ngắn / Điền khuyết">
                                         <option value="short-answer">Trắc nghiệm Trả lời ngắn (Phần III - 2025)</option>
@@ -2885,7 +2884,6 @@ ${formatExample}`;
                                         </optgroup>
                                         <optgroup label="Phần II: Trắc nghiệm Đúng / Sai">
                                             <option value="true-false">Đúng / Sai (Tình huống + 4 ý a, b, c, d)</option>
-                                            <option value="multiple-answer">Đúng / Sai (Nhiều đáp án đúng)</option>
                                         </optgroup>
                                         <optgroup label="Phần III: Trả lời ngắn / Điền khuyết (Đa môn)">
                                             <option value="short-answer">Trả lời ngắn</option>
